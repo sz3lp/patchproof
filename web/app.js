@@ -98,19 +98,31 @@
   function renderCveRow(m) {
     const link = m.advisory_url || m.nvd_url;
     const linkLabel = m.advisory_id && !m.advisory_id.startsWith("CVE-") ? m.advisory_id : "Advisory";
-    const expNote = m.exposure_status === "EXPOSED"
-      ? "Exposed in config"
-      : m.exposure_status === "MITIGATED_BY_CONFIG"
-      ? "Mitigated in config"
-      : "";
+
+    let cvssPill = "";
+    if (m.cvss_score) {
+      const score = Number(m.cvss_score) || 0;
+      const cvssClass = score >= 9.0 ? "pill-crit" : score >= 7.0 ? "pill-high" : "pill-med";
+      cvssPill = `<span class="pill ${cvssClass}">CVSS ${m.cvss_score}</span>`;
+    }
+
+    const kevPill = m.is_kev ? '<span class="pill pill-kev">Actively exploited (KEV)</span>' : '';
+
+    let expPill = "";
+    if (m.exposure_status === "EXPOSED") {
+      expPill = '<span class="pill pill-exposed">Exposed in config</span>';
+    } else if (m.exposure_status === "MITIGATED_BY_CONFIG") {
+      expPill = '<span class="pill pill-mitigated">Mitigated in config</span>';
+    }
 
     return `
       <li class="cve-item">
         <div class="cve-item-top">
-          <div>
+          <div class="cve-item-badges">
             <span class="cve-id">${esc(m.cve_id)}</span>
-            ${m.is_kev ? '<span class="cve-kev">Actively exploited (KEV)</span>' : ""}
-            <span class="cve-meta">${m.cvss_score ? `CVSS ${m.cvss_score}` : ""}${expNote ? ` · ${expNote}` : ""}</span>
+            ${kevPill}
+            ${cvssPill}
+            ${expPill}
           </div>
           ${link ? `<a class="cve-link" href="${esc(link)}" target="_blank" rel="noopener">${esc(linkLabel)} &nearr;</a>` : ""}
         </div>
@@ -131,6 +143,17 @@
     const s = evalRes.summary;
     const needUpdate = s.total_devices - s.passing_devices;
     const exposedDevs = s.exposed_devices ?? s.total_exposed_hits;
+    const totalKevHits = s.total_kev_hits ?? 0;
+
+    const elTotal = document.getElementById("kpiTotal");
+    const elKev = document.getElementById("kpiKev");
+    const elExposed = document.getElementById("kpiExposed");
+    const elAction = document.getElementById("kpiAction");
+
+    if (elTotal) elTotal.textContent = s.total_devices;
+    if (elKev) elKev.textContent = totalKevHits;
+    if (elExposed) elExposed.textContent = exposedDevs;
+    if (elAction) elAction.textContent = needUpdate;
 
     if (needUpdate === 0) {
       resultsSummary.textContent = `All ${s.total_devices} checked ${s.total_devices === 1 ? "device is" : "devices are"} up to date`;

@@ -3,34 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Firmware &amp; KEV Check — Fortinet &amp; Cisco</title>
+  <title>PatchProof — Deterministic Firewall Firmware &amp; KEV Audit</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="page">
-    <header class="header no-print">
-      <div class="header-left">
-        <span class="header-title">Firmware &amp; KEV Check</span>
-        <span class="header-meta" id="feedMeta">Loading advisory catalog...</span>
+  <!-- Crisp Top Navbar -->
+  <header class="navbar no-print">
+    <div class="nav-container">
+      <div class="nav-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-text">Patch<span class="brand-accent">Proof</span></span>
+        <span class="brand-tag">Firewall Audit</span>
       </div>
-      <div class="header-right">
-        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="header-pro-btn">Daily Monitoring ($49/mo)</a>
+      <div class="nav-right">
+        <span class="catalog-badge" id="feedMeta">Loading catalog...</span>
+        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="nav-pro-btn">
+          Daily Monitoring ($49/mo)
+        </a>
       </div>
-    </header>
+    </div>
+  </header>
 
+  <div class="page">
     <div id="subscribedBanner" class="subscribed-banner no-print" hidden>
       <div class="subscribed-content">
         <strong>✓ PatchProof Pro Active</strong>
-        <span>Thank you for subscribing! Your automated monitoring and monthly cyber insurance reporting is active.</span>
+        <span>Thank you for subscribing! Your automated daily monitoring and monthly cyber insurance reporting is active.</span>
       </div>
     </div>
 
-    <!-- Single Clean Input Card -->
+    <!-- Input Card -->
     <section class="card input-card no-print">
-      <h1>Check a Fortinet or Cisco firewall</h1>
-      <p class="lead">
-        Enter a firmware version, upload an Auvik/Domotz CSV, or drop a <code>.conf</code> backup. Passwords and keys are stripped in your browser—nothing leaves your machine.
-      </p>
+      <div class="input-card-header">
+        <h1>Audit Fortinet &amp; Cisco firewalls</h1>
+        <p class="lead">
+          Check firmware versions against official CSAF, CISA KEV, and NVD feeds. Drop a <code>.conf</code> backup or Auvik/Domotz CSV—passwords and PSKs are stripped locally in your browser.
+        </p>
+      </div>
 
       <!-- Quick 1-line check -->
       <form id="quickAddForm" class="quick-row">
@@ -45,24 +59,35 @@
         <button class="btn btn-primary" type="submit">Check</button>
       </form>
 
-      <!-- Drag/Drop or Paste .conf / CSV -->
-      <div class="drop-area" id="dropArea">
+      <!-- Polished Drag/Drop or Paste Area -->
+      <div class="drop-zone" id="dropArea">
+        <div class="drop-prompt" id="dropPrompt">
+          <svg class="drop-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <div class="drop-text-group">
+            <span class="drop-main-text"><strong>Drop .conf backup or CSV export here</strong>, or browse</span>
+            <span class="drop-subtext">FortiGate .conf, Cisco running-config, Auvik or Domotz CSV</span>
+          </div>
+          <label class="btn btn-secondary file-browse-label">
+            Choose file
+            <input id="fileInput" type="file" accept=".conf,.cfg,.txt,.csv" hidden />
+          </label>
+        </div>
+
         <textarea
           id="bulkInput"
-          rows="4"
+          rows="3"
           spellcheck="false"
-          placeholder="Or paste / drop a FortiGate .conf backup, Cisco running-config, or CSV export here..."
+          placeholder="Or paste raw configuration / CSV text directly..."
         ></textarea>
-        <div class="drop-footer">
-          <div class="drop-actions">
-            <label class="link-action">
-              Choose file (.conf / .csv)
-              <input id="fileInput" type="file" accept=".conf,.cfg,.txt,.csv" hidden />
-            </label>
-            <button id="checkBulkBtn" class="btn btn-secondary" type="button" hidden>Check pasted text</button>
-          </div>
+
+        <div class="drop-bar">
+          <button id="checkBulkBtn" class="btn btn-primary btn-sm" type="button" hidden>Check pasted text</button>
           <div class="drop-links">
-            <button id="loadSampleBtn" class="link-action" type="button">Try sample fleet</button>
+            <button id="loadSampleBtn" class="link-action" type="button">Try sample fleet (6 devices)</button>
             <span class="dot-sep" aria-hidden="true">·</span>
             <button id="clearBtn" class="link-action" type="button">Clear</button>
           </div>
@@ -78,17 +103,36 @@
 
     <!-- Print header -->
     <div class="print-only print-head">
-      <h1>Firewall Firmware &amp; CISA KEV Report</h1>
+      <h1>Firewall Firmware &amp; CISA KEV Compliance Report</h1>
       <p id="printMeta"></p>
     </div>
 
-    <!-- Plain-English Results -->
+    <!-- Plain-English Results Section -->
     <section id="resultsSection" class="results-section" hidden>
+      <!-- KPI Executive Summary Strip -->
+      <div class="kpi-grid no-print" id="kpiGrid">
+        <div class="kpi-card">
+          <span class="kpi-label">Devices Checked</span>
+          <span class="kpi-val" id="kpiTotal">0</span>
+        </div>
+        <div class="kpi-card kpi-danger">
+          <span class="kpi-label">Actively Exploited (KEV)</span>
+          <span class="kpi-val" id="kpiKev">0</span>
+        </div>
+        <div class="kpi-card kpi-warning">
+          <span class="kpi-label">Exposed in Config</span>
+          <span class="kpi-val" id="kpiExposed">0</span>
+        </div>
+        <div class="kpi-card kpi-action">
+          <span class="kpi-label">Action Needed</span>
+          <span class="kpi-val" id="kpiAction">0</span>
+        </div>
+      </div>
+
       <div class="results-top no-print">
         <div class="results-summary" id="resultsSummary"></div>
         <div class="results-actions">
-          <button id="printBtn" class="link-action" type="button">Print / Save PDF</button>
-          <span class="dot-sep" aria-hidden="true">·</span>
+          <button id="printBtn" class="btn btn-secondary btn-sm" type="button">Print / PDF</button>
           <button id="downloadWatchlistBtn" class="link-action" type="button">Export JSON</button>
         </div>
       </div>
