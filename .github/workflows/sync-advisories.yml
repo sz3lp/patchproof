@@ -1,0 +1,30 @@
+name: Sync Official Security Advisories
+
+on:
+  schedule:
+    - cron: "15 6 * * *" # Daily at 06:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Sync CISA KEV, FortiGuard PSIRT CSAF, and NVD 2.0
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: python -m patchproof.cli sync --min-year 2022 -o web/data/advisories.json
+      - name: Commit updated advisory bundle
+        run: |
+          git config user.name "patchproof-bot"
+          git config user.email "bot@patchproof.local"
+          git add web/data/advisories.json
+          git diff --cached --quiet || git commit -m "chore: refresh official PSIRT/KEV advisory catalog"
+          git push
