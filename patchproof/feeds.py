@@ -417,9 +417,11 @@ def sync_all_advisories(
     output_path: Optional[Path] = None,
     min_year: int = 2022,
     skip_nvd: bool = False,
+    api_key: Optional[str] = None,
 ) -> dict[str, Any]:
     """Synchronize CISA KEV, FortiGuard PSIRT CSAF, and NVD 2.0 into unified advisories.json."""
     sess = _session()
+    nvd_key = api_key or os.environ.get("NVD_API_KEY", "").strip()
     kev = fetch_cisa_kev(session=sess)
     fg_csaf = fetch_fortiguard_psirt(kev, session=sess)
 
@@ -427,7 +429,7 @@ def sync_all_advisories(
 
     # 1. Start with NVD records (broad coverage across FortiOS, ASA, FTD, IOS-XE)
     if not skip_nvd:
-        for rec in fetch_nvd_for_target_cpes(session=sess, min_year=min_year):
+        for rec in fetch_nvd_for_target_cpes(session=sess, api_key=nvd_key, min_year=min_year):
             cid = rec["cve_id"]
             if cid not in merged:
                 merged[cid] = rec
@@ -465,7 +467,7 @@ def sync_all_advisories(
         )
     ]
     if not skip_nvd and missing_kev_cves:
-        key = os.environ.get("NVD_API_KEY", "").strip()
+        key = nvd_key
         headers = {"apiKey": key} if key else {}
         delay = 0.7 if key else 6.2
         for cid in missing_kev_cves[:25]:

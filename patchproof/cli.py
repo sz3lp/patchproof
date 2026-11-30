@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     p_sync.add_argument("-o", "--output", type=Path, default=DEFAULT_BUNDLE)
     p_sync.add_argument("--min-year", type=int, default=2022)
     p_sync.add_argument("--skip-nvd", action="store_true")
+    p_sync.add_argument("--nvd-key", type=str, default=None, help="NVD API key (or set NVD_API_KEY env var)")
 
     p_scan = sub.add_parser("scan", help="Evaluate a CSV inventory or firewall .conf file")
     p_scan.add_argument("input_file", type=Path)
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
             output_path=args.output,
             min_year=args.min_year,
             skip_nvd=args.skip_nvd,
+            api_key=args.nvd_key,
         )
         print(json.dumps(bundle["counts"], indent=2))
         return 0
