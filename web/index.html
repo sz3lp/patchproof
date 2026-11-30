@@ -19,7 +19,7 @@
   <meta name="twitter:title" content="PatchProof — Firewall Firmware &amp; KEV Audit" />
   <meta name="twitter:description" content="Audit Fortinet &amp; Cisco firewalls against official CSAF &amp; CISA KEV feeds. Runs locally in your browser." />
 
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -197,8 +197,9 @@
       <div class="results-top no-print">
         <div class="results-summary" id="resultsSummary"></div>
         <div class="results-actions">
+          <button id="downloadCsvBtn" class="btn btn-secondary btn-sm" type="button">📊 Export Audit (.CSV)</button>
           <button id="printBtn" class="btn btn-secondary btn-sm" type="button">Print / PDF</button>
-          <button id="downloadWatchlistBtn" class="link-action" type="button">Export JSON</button>
+          <button id="downloadWatchlistBtn" class="link-action" type="button">JSON</button>
         </div>
       </div>
 
@@ -333,7 +334,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="vendor_core.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

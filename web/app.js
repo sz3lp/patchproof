@@ -417,6 +417,87 @@
     render();
   });
 
+  function exportAuditCsv() {
+    if (!fleetAssets.length) return;
+    const evalRes = Core.evaluateFleet(fleetAssets, bundle || { advisories: [] });
+    const devices = evalRes.devices || [];
+
+    const headers = [
+      "Client",
+      "Hostname",
+      "Vendor",
+      "Model",
+      "Current Firmware",
+      "Compliance Status",
+      "CISA KEV Exploits",
+      "Config Exposure",
+      "Recommended Safe Firmware",
+      "Upgrade Guidance Note",
+      "Matched Vulnerabilities (CVEs)"
+    ];
+
+    function csvCell(val) {
+      const str = String(val == null ? "" : val);
+      if (/[",\n\r]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    const rows = devices.map((d) => {
+      const up = d.upgrade || {};
+      const targetVer = up.target_version || "Up to date";
+      const upNote = up.note || (d.matched_count === 0 ? "Firmware matches no active CVEs" : "");
+      
+      const kevCves = (d.matches || [])
+        .filter((m) => m.is_kev)
+        .map((m) => m.cve_id);
+      const allCves = (d.matches || []).map((m) => m.cve_id + (m.is_kev ? " [KEV]" : ""));
+
+      let exposureStr = "Not Exposed";
+      if (d.exposed_count > 0) {
+        const reasons = (d.matches || [])
+          .filter((m) => m.exposure_status === "EXPOSED")
+          .map((m) => m.exposure_reason)
+          .filter(Boolean);
+        exposureStr = reasons.length ? `EXPOSED (${reasons[0]})` : "EXPOSED";
+      } else if (d.ssl_vpn_enabled === false) {
+        exposureStr = "Mitigated (SSL-VPN Disabled)";
+      }
+
+      return [
+        d.client || "Default Client",
+        d.hostname || "firewall",
+        d.vendor || "",
+        d.model || "",
+        d.version || "",
+        d.risk_tier || "PASS",
+        d.kev_count > 0 ? `${d.kev_count} Active KEV (${kevCves.join(", ")})` : "0",
+        exposureStr,
+        targetVer,
+        upNote,
+        allCves.join("; ")
+      ].map(csvCell).join(",");
+    });
+
+    // UTF-8 BOM for automatic Microsoft Excel & Google Sheets character recognition
+    const csvContent = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `patchproof-firewall-audit-${dateStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    funnelTrack("audit_csv_exported", { devices: devices.length });
+  }
+
+  const downloadCsvBtn = document.getElementById("downloadCsvBtn");
+  if (downloadCsvBtn) {
+    downloadCsvBtn.addEventListener("click", exportAuditCsv);
+  }
+
   document.getElementById("printBtn").addEventListener("click", () => window.print());
 
   document.getElementById("downloadWatchlistBtn").addEventListener("click", () => {

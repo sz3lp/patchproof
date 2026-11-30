@@ -520,6 +520,18 @@ textarea:focus {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+#downloadCsvBtn {
+  font-weight: 600;
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+#downloadCsvBtn:hover {
+  background: var(--bg);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* ==========================================================================
