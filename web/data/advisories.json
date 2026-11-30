@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-30T17:09:44Z",
+  "generated_at": "2026-11-30T18:02:41Z",
   "sources": {
     "cisa_kev": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
     "fortiguard_rss": "https://www.fortiguard.com/rss/ir.xml",
@@ -5486,7 +5486,7 @@
           "exact_versions": [
             "12.2(33)sre7a"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:12.2(33)sre7a:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:12.2\\(33\\)sre7a:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5592,7 +5592,7 @@
           "exact_versions": [
             "15.5(3)s1.1"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.1:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.1:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5600,7 +5600,7 @@
           "exact_versions": [
             "15.5(3)s1.2"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.2:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.2:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5608,7 +5608,7 @@
           "exact_versions": [
             "15.5(3)s1.4"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.4:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.4:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5616,7 +5616,7 @@
           "exact_versions": [
             "15.5(3)s1.5"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.5:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.5:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5624,7 +5624,7 @@
           "exact_versions": [
             "15.5(3)s1.7"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.7:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.7:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5632,7 +5632,7 @@
           "exact_versions": [
             "15.5(3)s1.8"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.8:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.8:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5640,7 +5640,7 @@
           "exact_versions": [
             "15.5(3)s1.9"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.9:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.9:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5648,7 +5648,7 @@
           "exact_versions": [
             "15.5(3)s1.10"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.10:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.10:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5656,7 +5656,7 @@
           "exact_versions": [
             "15.5(3)s1.11"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.11:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.11:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5664,7 +5664,7 @@
           "exact_versions": [
             "15.5(3)s1.12"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.12:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.12:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5672,7 +5672,7 @@
           "exact_versions": [
             "15.5(3)s1.1"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.1:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.1:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5680,7 +5680,7 @@
           "exact_versions": [
             "15.5(3)s1.2"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.2:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.2:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5688,7 +5688,7 @@
           "exact_versions": [
             "15.5(3)s1.4"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.4:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.4:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5696,7 +5696,7 @@
           "exact_versions": [
             "15.5(3)s1.5"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.5:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.5:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5704,7 +5704,7 @@
           "exact_versions": [
             "15.5(3)s1.7"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.7:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.7:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5712,7 +5712,7 @@
           "exact_versions": [
             "15.5(3)s1.8"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.8:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.8:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5720,7 +5720,7 @@
           "exact_versions": [
             "15.5(3)s1.9"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.9:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.9:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5728,7 +5728,7 @@
           "exact_versions": [
             "15.5(3)s1.10"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.10:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.10:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5736,7 +5736,7 @@
           "exact_versions": [
             "15.5(3)s1.11"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.11:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.11:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -5744,7 +5744,7 @@
           "exact_versions": [
             "15.5(3)s1.12"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5(3)s1.12:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.5\\(3\\)s1.12:*:*:*:*:*:*:*"
         }
       ],
       "fixed_versions": [],
@@ -5778,7 +5778,7 @@
           "exact_versions": [
             "15.4(3)m4.1"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.4(3)m4.1:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.4\\(3\\)m4.1:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -9008,7 +9008,7 @@
           "exact_versions": [
             "15.3(3)s"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.3(3)s:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.3\\(3\\)s:*:*:*:*:*:*:*"
         }
       ],
       "fixed_versions": [],
@@ -9044,7 +9044,7 @@
           "exact_versions": [
             "15.2(2)e4"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2(2)e4:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2\\(2\\)e4:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -9052,7 +9052,7 @@
           "exact_versions": [
             "15.2(2a)ja"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2(2a)ja:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2\\(2a\\)ja:*:*:*:*:*:*:*"
         }
       ],
       "fixed_versions": [],
@@ -265490,7 +265490,7 @@
           "exact_versions": [
             "15.2(07)e02"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2(07)e02:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2\\(07\\)e02:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
@@ -265498,7 +265498,7 @@
           "exact_versions": [
             "15.2(07)e03"
           ],
-          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2(07)e03:*:*:*:*:*:*:*"
+          "raw_expr": "cpe:2.3:o:cisco:ios_xe:15.2\\(07\\)e03:*:*:*:*:*:*:*"
         },
         {
           "product": "cisco_ios_xe",
