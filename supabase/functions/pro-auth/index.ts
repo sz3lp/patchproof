@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
 
       if (!account || account.subscription_status !== "active") {
         return new Response(
-          JSON.stringify({ active: false, message: "No active subscription found for this email." }),
+          JSON.stringify({ active: false, message: "This email isn't enrolled in Pro yet. Please subscribe to unlock automated monitoring." }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }

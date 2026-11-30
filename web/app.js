@@ -578,7 +578,7 @@
         closeModal();
       } else {
         if (signInError) {
-          signInError.textContent = "No active $49/mo subscription found for this email. Check your checkout email address.";
+          signInError.innerHTML = 'This email isn’t enrolled in Pro yet. <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600; color: inherit;">Please subscribe to unlock &rarr;</a> (or check the email address used at checkout).';
           signInError.hidden = false;
         }
       }
