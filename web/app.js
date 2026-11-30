@@ -472,6 +472,12 @@
     });
   }
 
+  if (signInModal) {
+    signInModal.addEventListener("click", (e) => {
+      if (e.target === signInModal) signInModal.hidden = true;
+    });
+  }
+
   if (closeSignInBtn) {
     closeSignInBtn.addEventListener("click", () => {
       if (signInModal) signInModal.hidden = true;
