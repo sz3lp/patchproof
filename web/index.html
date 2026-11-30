@@ -9,9 +9,21 @@
 <body>
   <div class="page">
     <header class="header no-print">
-      <div class="header-title">Firmware &amp; KEV Check</div>
-      <div class="header-meta" id="feedMeta">Loading advisory catalog...</div>
+      <div class="header-left">
+        <span class="header-title">Firmware &amp; KEV Check</span>
+        <span class="header-meta" id="feedMeta">Loading advisory catalog...</span>
+      </div>
+      <div class="header-right">
+        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="header-pro-btn">Daily Monitoring ($49/mo)</a>
+      </div>
     </header>
+
+    <div id="subscribedBanner" class="subscribed-banner no-print" hidden>
+      <div class="subscribed-content">
+        <strong>✓ PatchProof Pro Active</strong>
+        <span>Thank you for subscribing! Your automated monitoring and monthly cyber insurance reporting is active.</span>
+      </div>
+    </div>
 
     <!-- Single Clean Input Card -->
     <section class="card input-card no-print">
@@ -82,6 +94,30 @@
       </div>
 
       <div id="deviceCards" class="device-cards"></div>
+    </section>
+
+    <!-- Pro Automation Card -->
+    <section id="proCard" class="card pro-card no-print" hidden>
+      <div class="pro-card-content">
+        <div class="pro-badge">PRO AUTOMATION</div>
+        <h3>Automate daily checks &amp; monthly insurance audits</h3>
+        <p>
+          Stop re-running CSVs manually every time a zero-day drops. PatchProof Pro monitors your FortiOS &amp; Cisco fleet daily, pings your Slack/Teams webhook on newly published PSIRT/KEV advisories, and generates scheduled monthly cyber insurance PDFs for underwriters.
+        </p>
+        <ul class="pro-features">
+          <li>✓ Daily automated PSIRT + CISA KEV scans</li>
+          <li>✓ Instant Slack, Microsoft Teams, &amp; Discord alerts</li>
+          <li>✓ Branded monthly PDF cyber insurance audit reports</li>
+          <li>✓ Unlimited firewalls across all client accounts</li>
+        </ul>
+      </div>
+      <div class="pro-card-action">
+        <div class="pro-price"><strong>$49</strong><span>/month</span></div>
+        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="btn btn-primary pro-buy-btn">
+          Start Pro ($49/mo) &rarr;
+        </a>
+        <span class="pro-subtext">Cancel anytime · Instant activation</span>
+      </div>
     </section>
   </div>
 

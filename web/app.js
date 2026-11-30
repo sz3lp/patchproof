@@ -24,6 +24,8 @@
   const resultsSection = document.getElementById("resultsSection");
   const resultsSummary = document.getElementById("resultsSummary");
   const deviceCards = document.getElementById("deviceCards");
+  const proCard = document.getElementById("proCard");
+  const subscribedBanner = document.getElementById("subscribedBanner");
 
   function decodeHtmlEntities(str) {
     return String(str || "")
@@ -120,6 +122,7 @@
   function render() {
     if (!fleetAssets.length) {
       resultsSection.hidden = true;
+      if (proCard) proCard.hidden = true;
       deviceCards.innerHTML = "";
       return;
     }
@@ -140,6 +143,7 @@
       `Generated ${evalRes.evaluated_at} · Catalog ${evalRes.advisory_bundle_generated_at} · ${resultsSummary.textContent}`;
 
     resultsSection.hidden = false;
+    if (proCard) proCard.hidden = false;
     deviceCards.innerHTML = "";
 
     evalRes.devices.forEach((d) => {
@@ -352,6 +356,13 @@
     a.click();
     URL.revokeObjectURL(url);
   });
+
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("subscribed") === "true" && subscribedBanner) {
+      subscribedBanner.hidden = false;
+    }
+  } catch (err) {}
 
   loadBundle();
 })();

@@ -47,10 +47,17 @@ code {
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .header-title {
@@ -62,6 +69,40 @@ code {
 .header-meta {
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.header-pro-btn {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  padding: 5px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.header-pro-btn:hover {
+  background: #DBEAFE;
+  border-color: #93C5FD;
+  color: #1E40AF;
+}
+
+.subscribed-banner {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #166534;
+}
+
+.subscribed-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .card {
@@ -398,6 +439,91 @@ input[type="text"]:focus, select:focus, textarea:focus {
   cursor: pointer;
 }
 .remove-link:hover { color: var(--red); }
+
+.pro-card {
+  margin-top: 28px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-left: 4px solid var(--accent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pro-card-content {
+  flex: 1 1 380px;
+}
+
+.pro-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.pro-card-content h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pro-card-content p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.pro-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.pro-card-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+}
+
+.pro-price {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pro-price strong {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pro-buy-btn {
+  display: inline-block;
+  text-align: center;
+  width: 100%;
+  text-decoration: none;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.pro-subtext {
+  font-size: 11px;
+  color: var(--text-muted);
+}
 
 .print-only { display: none; }
 
