@@ -27,6 +27,28 @@
   const proCard = document.getElementById("proCard");
   const subscribedBanner = document.getElementById("subscribedBanner");
 
+  const SUPABASE_FN_URL = "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth";
+  let currentProUser = null;
+
+  const navGuest = document.getElementById("navGuest");
+  const navUser = document.getElementById("navUser");
+  const userEmailTag = document.getElementById("userEmailTag");
+  const proDashboard = document.getElementById("proDashboard");
+  const proWebhookInput = document.getElementById("proWebhookInput");
+  const saveWebhookBtn = document.getElementById("saveWebhookBtn");
+  const webhookStatusText = document.getElementById("webhookStatusText");
+  const syncFleetBtn = document.getElementById("syncFleetBtn");
+  const syncFleetStatus = document.getElementById("syncFleetStatus");
+  const savedFleetCount = document.getElementById("savedFleetCount");
+
+  const signInModal = document.getElementById("signInModal");
+  const openSignInBtn = document.getElementById("openSignInBtn");
+  const closeSignInBtn = document.getElementById("closeSignInBtn");
+  const signInForm = document.getElementById("signInForm");
+  const signInEmail = document.getElementById("signInEmail");
+  const signInError = document.getElementById("signInError");
+  const signOutBtn = document.getElementById("signOutBtn");
+
   function decodeHtmlEntities(str) {
     return String(str || "")
       .replace(/&nbsp;/gi, " ")
@@ -166,7 +188,7 @@
       `Generated ${evalRes.evaluated_at} · Catalog ${evalRes.advisory_bundle_generated_at} · ${resultsSummary.textContent}`;
 
     resultsSection.hidden = false;
-    if (proCard) proCard.hidden = false;
+    if (proCard) proCard.hidden = !!currentProUser;
     deviceCards.innerHTML = "";
 
     evalRes.devices.forEach((d) => {
@@ -380,10 +402,212 @@
     URL.revokeObjectURL(url);
   });
 
+  async function verifyAndApplyProUser(email) {
+    if (!email) return false;
+    try {
+      const resp = await fetch(`${SUPABASE_FN_URL}?email=${encodeURIComponent(email)}`);
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      if (data.active && data.account) {
+        currentProUser = {
+          email: data.account.email,
+          account: data.account,
+          saved_assets: data.saved_assets || [],
+        };
+        localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
+        applyProUI(currentProUser);
+        return true;
+      }
+    } catch (e) {
+      console.error("Pro auth check failed:", e);
+    }
+    return false;
+  }
+
+  function applyProUI(user) {
+    if (navGuest) navGuest.hidden = true;
+    if (navUser) navUser.hidden = false;
+    if (userEmailTag) userEmailTag.textContent = user.email;
+    if (proDashboard) proDashboard.hidden = false;
+    if (proCard) proCard.hidden = true;
+
+    if (proWebhookInput && user.account && user.account.webhook_url) {
+      proWebhookInput.value = user.account.webhook_url;
+    }
+    if (savedFleetCount && user.saved_assets) {
+      savedFleetCount.textContent = `${user.saved_assets.length} devices saved in database`;
+    }
+
+    if (fleetAssets.length === 0 && user.saved_assets && user.saved_assets.length > 0) {
+      fleetAssets = user.saved_assets.map((a) => ({
+        client: a.client_name || "Default Client",
+        hostname: a.hostname,
+        vendor: a.vendor,
+        product: a.product,
+        model: a.model,
+        version: a.version,
+        ssl_vpn_enabled: a.ssl_vpn_enabled,
+        wan_admin_exposed: a.wan_admin_exposed,
+      }));
+      render();
+    }
+  }
+
+  function signOut() {
+    currentProUser = null;
+    localStorage.removeItem("patchproof_pro_user");
+    if (navGuest) navGuest.hidden = false;
+    if (navUser) navUser.hidden = true;
+    if (proDashboard) proDashboard.hidden = true;
+    if (proCard && fleetAssets.length) proCard.hidden = false;
+  }
+
+  if (openSignInBtn) {
+    openSignInBtn.addEventListener("click", () => {
+      if (signInModal) {
+        signInError.hidden = true;
+        signInModal.hidden = false;
+        signInEmail.focus();
+      }
+    });
+  }
+
+  if (closeSignInBtn) {
+    closeSignInBtn.addEventListener("click", () => {
+      if (signInModal) signInModal.hidden = true;
+    });
+  }
+
+  if (signInForm) {
+    signInForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = (signInEmail.value || "").trim().toLowerCase();
+      if (!email) return;
+
+      const submitBtn = document.getElementById("signInSubmitBtn");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Checking...";
+      }
+
+      const ok = await verifyAndApplyProUser(email);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock Pro";
+      }
+
+      if (ok) {
+        if (signInModal) signInModal.hidden = true;
+      } else {
+        if (signInError) {
+          signInError.textContent = "No active $49/mo subscription found for this email. Check your checkout email address.";
+          signInError.hidden = false;
+        }
+      }
+    });
+  }
+
+  if (signOutBtn) {
+    signOutBtn.addEventListener("click", signOut);
+  }
+
+  if (saveWebhookBtn) {
+    saveWebhookBtn.addEventListener("click", async () => {
+      if (!currentProUser) return;
+      const hook = (proWebhookInput.value || "").trim();
+      saveWebhookBtn.disabled = true;
+      saveWebhookBtn.textContent = "Testing...";
+      webhookStatusText.textContent = "";
+
+      try {
+        const resp = await fetch(SUPABASE_FN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: currentProUser.email,
+            webhook_url: hook,
+            test_alert: true,
+          }),
+        });
+        const data = await resp.json();
+        if (data.status === "ok") {
+          currentProUser.account.webhook_url = hook;
+          localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
+          const testMsg = data.webhook_test === "delivered" ? "✓ Test alert delivered to webhook!" : `Saved (${data.webhook_test})`;
+          webhookStatusText.textContent = `Webhook saved. ${testMsg}`;
+          webhookStatusText.style.color = "var(--green)";
+        } else {
+          webhookStatusText.textContent = data.error || "Failed to save webhook";
+          webhookStatusText.style.color = "var(--red)";
+        }
+      } catch (err) {
+        webhookStatusText.textContent = `Error: ${err.message}`;
+        webhookStatusText.style.color = "var(--red)";
+      }
+
+      saveWebhookBtn.disabled = false;
+      saveWebhookBtn.textContent = "Save & Test Alert";
+    });
+  }
+
+  if (syncFleetBtn) {
+    syncFleetBtn.addEventListener("click", async () => {
+      if (!currentProUser) return;
+      if (!fleetAssets.length) {
+        syncFleetStatus.textContent = "Check or drop a fleet above first before saving.";
+        syncFleetStatus.style.color = "var(--amber)";
+        return;
+      }
+
+      syncFleetBtn.disabled = true;
+      syncFleetBtn.textContent = "Saving to database...";
+      syncFleetStatus.textContent = "";
+
+      try {
+        const resp = await fetch(SUPABASE_FN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: currentProUser.email,
+            assets: fleetAssets,
+          }),
+        });
+        const data = await resp.json();
+        if (data.status === "ok") {
+          currentProUser.saved_assets = fleetAssets;
+          localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
+          savedFleetCount.textContent = `${data.saved_devices} devices saved in database`;
+          syncFleetStatus.textContent = `✓ Saved ${data.saved_devices} firewalls to daily monitoring! Next scan at 06:15 UTC.`;
+          syncFleetStatus.style.color = "var(--green)";
+        } else {
+          syncFleetStatus.textContent = data.error || "Failed to sync fleet";
+          syncFleetStatus.style.color = "var(--red)";
+        }
+      } catch (err) {
+        syncFleetStatus.textContent = `Error: ${err.message}`;
+        syncFleetStatus.style.color = "var(--red)";
+      }
+
+      syncFleetBtn.disabled = false;
+      syncFleetBtn.textContent = "Save Scanned Fleet to Daily Monitoring";
+    });
+  }
+
+  // Restore Pro session or handle checkout redirect
   try {
+    const rawStored = localStorage.getItem("patchproof_pro_user");
+    if (rawStored) {
+      currentProUser = JSON.parse(rawStored);
+      applyProUI(currentProUser);
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("subscribed") === "true" && subscribedBanner) {
-      subscribedBanner.hidden = false;
+    if (urlParams.get("subscribed") === "true") {
+      if (subscribedBanner) subscribedBanner.hidden = false;
+      // Auto-open sign in if not currently logged in
+      if (!currentProUser && signInModal) {
+        signInModal.hidden = false;
+      }
     }
   } catch (err) {}
 

@@ -20,11 +20,21 @@
         <span class="brand-text">Patch<span class="brand-accent">Proof</span></span>
         <span class="brand-tag">Firewall Audit</span>
       </div>
-      <div class="nav-right">
+      <div class="nav-right" id="navGuest">
         <span class="catalog-badge" id="feedMeta">Loading catalog...</span>
-        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="nav-pro-btn">
+        <button id="openSignInBtn" class="link-action nav-signin-btn" type="button">Sign in (Pro)</button>
+        <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="nav-pro-btn" id="navBuyBtn">
           Daily Monitoring ($49/mo)
         </a>
+      </div>
+      <div class="nav-right" id="navUser" hidden>
+        <span class="catalog-badge" id="feedMetaUser">Catalog active</span>
+        <div class="pro-user-pill">
+          <span class="status-dot green-dot"></span>
+          <strong>Pro Active</strong>
+          <span id="userEmailTag" class="user-email-tag"></span>
+        </div>
+        <button id="signOutBtn" class="link-action nav-signout-btn" type="button">Sign out</button>
       </div>
     </div>
   </header>
@@ -33,9 +43,42 @@
     <div id="subscribedBanner" class="subscribed-banner no-print" hidden>
       <div class="subscribed-content">
         <strong>✓ PatchProof Pro Active</strong>
-        <span>Thank you for subscribing! Your automated daily monitoring and monthly cyber insurance reporting is active.</span>
+        <span>Thank you for subscribing! Save your fleet and webhook below to activate daily 06:15 UTC alerts.</span>
       </div>
     </div>
+
+    <!-- Pro Control Panel (Visible when logged in) -->
+    <section id="proDashboard" class="card pro-dashboard no-print" hidden>
+      <div class="pro-dash-header">
+        <div>
+          <div class="pro-badge">PRO MONITORING DASHBOARD</div>
+          <h2>Active Fleet Watchlist</h2>
+          <p class="pro-dash-sub">Automated PSIRT &amp; CISA KEV checks run daily at 06:15 UTC. We ping your webhook when new CVEs match your fleet.</p>
+        </div>
+        <div class="pro-dash-status">
+          <span class="pill pill-mitigated">Subscription: Active ($49/mo)</span>
+        </div>
+      </div>
+
+      <div class="pro-dash-grid">
+        <div class="pro-field-group">
+          <label for="proWebhookInput"><strong>Slack / Teams Webhook URL</strong></label>
+          <div class="webhook-input-row">
+            <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/... or Teams webhook" />
+            <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save &amp; Test Alert</button>
+          </div>
+          <span id="webhookStatusText" class="webhook-status-hint"></span>
+        </div>
+
+        <div class="pro-fleet-sync-group">
+          <label><strong>Monitored Firewalls:</strong> <span id="savedFleetCount">0 devices saved in database</span></label>
+          <div class="fleet-sync-row">
+            <button id="syncFleetBtn" class="btn btn-primary btn-sm" type="button">Save Scanned Fleet to Daily Monitoring</button>
+            <span id="syncFleetStatus" class="fleet-status-hint"></span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Input Card -->
     <section class="card input-card no-print">
@@ -163,6 +206,22 @@
         <span class="pro-subtext">Cancel anytime · Instant activation</span>
       </div>
     </section>
+  </div>
+
+  <!-- Sign In Modal -->
+  <div id="signInModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Sign in to PatchProof Pro</h3>
+        <button id="closeSignInBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-sub">Enter the email you used at Stripe checkout to unlock your Pro fleet monitoring.</p>
+      <form id="signInForm">
+        <input id="signInEmail" type="email" placeholder="you@company.com" required />
+        <button class="btn btn-primary" type="submit" id="signInSubmitBtn">Unlock Pro</button>
+      </form>
+      <div id="signInError" class="modal-error" hidden></div>
+    </div>
   </div>
 
   <script src="vendor_core.js"></script>

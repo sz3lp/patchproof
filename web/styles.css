@@ -114,6 +114,43 @@ code {
   flex-wrap: wrap;
 }
 
+.nav-signin-btn {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.nav-signin-btn:hover { color: var(--primary); text-decoration: underline; }
+
+.nav-signout-btn {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+.pro-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green-light);
+  border: 1px solid var(--green-border);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #14532D;
+}
+
+.green-dot {
+  background: var(--green);
+}
+
+.user-email-tag {
+  font-weight: 400;
+  color: #15803D;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
 .catalog-badge {
   font-size: 12px;
   color: var(--text-secondary);
@@ -803,6 +840,152 @@ textarea:focus {
 .pro-subtext {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Pro Management Dashboard
+   ========================================================================== */
+.pro-dashboard {
+  margin-bottom: 24px;
+  border-left: 4px solid var(--green);
+  background: #FFFFFF;
+}
+
+.pro-dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pro-dash-header h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pro-dash-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.pro-dash-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.webhook-input-row,
+.fleet-sync-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.webhook-input-row input {
+  flex: 1 1 320px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--mono);
+}
+
+.webhook-status-hint,
+.fleet-status-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   Sign In Modal
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  max-width: 420px;
+  width: 100%;
+  padding: 24px;
+  position: relative;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.modal-sub {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+#signInForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#signInForm input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.modal-error {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--red);
+  background: var(--red-light);
+  border: 1px solid var(--red-border);
+  padding: 8px 12px;
+  border-radius: 6px;
 }
 
 /* Print Styles */
