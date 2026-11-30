@@ -523,17 +523,12 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
-#downloadCsvBtn,
-#downloadXlsBtn {
+#downloadCsvBtn {
   font-weight: 600;
   background: var(--surface);
   border-color: var(--border-strong);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
-#downloadCsvBtn:hover,
-#downloadXlsBtn:hover {
+#downloadCsvBtn:hover {
   background: var(--bg);
   border-color: var(--primary);
   color: var(--primary);

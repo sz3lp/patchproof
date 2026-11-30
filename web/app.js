@@ -421,18 +421,7 @@
     if (!fleetAssets.length) return;
     const evalRes = Core.evaluateFleet(fleetAssets, bundle || { advisories: [] });
     const devices = evalRes.devices || [];
-    const s = evalRes.summary || {};
     const dateStr = new Date().toISOString().slice(0, 10);
-    const needUpdate = s.total_devices - s.passing_devices;
-
-    const banner = [
-      "# ===================================================================================================",
-      "# PATCHPROOF FIREWALL FIRMWARE & CISA KEV AUDIT REPORT",
-      `# Evaluation Date: ${dateStr} | Total Firewalls: ${s.total_devices || 0} | Actively Exploited KEV: ${s.total_kev_hits || 0} | Exposed in Config: ${s.exposed_devices || 0} | Action Needed: ${needUpdate || 0}`,
-      "# Official Feeds: Fortinet PSIRT CSAF, Cisco PSIRT OpenVuln, CISA Known Exploited Vulnerabilities (KEV)",
-      "# ===================================================================================================",
-      ""
-    ].join("\r\n");
 
     const headers = [
       "Client",
@@ -440,12 +429,12 @@
       "Vendor",
       "Model",
       "Current Firmware",
-      "Compliance Status",
-      "CISA KEV Exploits",
+      "Risk Tier",
+      "Active KEV Exploits",
       "Config Exposure",
-      "Recommended Safe Firmware",
-      "Safe Upgrade Path Guidance",
-      "Matched Vulnerabilities (CVEs)"
+      "Safe Target Firmware",
+      "Upgrade Guidance",
+      "Matched CVEs"
     ];
 
     function csvCell(val) {
@@ -458,33 +447,23 @@
 
     const rows = devices.map((d) => {
       const up = d.upgrade || {};
-      const targetVer = up.target_version ? `⚡ ${up.target_version}` : "✔️ Up to date";
+      const targetVer = up.target_version || "Up to date";
       const upNote = up.note || (d.matched_count === 0 ? "Firmware matches no active CVEs" : "");
       
       const kevCves = (d.matches || [])
         .filter((m) => m.is_kev)
         .map((m) => m.cve_id);
-      const allCves = (d.matches || []).map((m) => m.cve_id + (m.is_kev ? " [KEV]" : ""));
+      const allCves = (d.matches || []).map((m) => m.cve_id + (m.is_kev ? " (KEV)" : ""));
 
-      let tierBadge = "🟢 PASS (Compliant)";
-      if (d.risk_tier === "CRITICAL") tierBadge = "🔴 CRITICAL (Exploited/Exposed)";
-      else if (d.risk_tier === "HIGH") tierBadge = "🟠 HIGH (Known Advisory)";
-      else if (d.risk_tier === "MEDIUM") tierBadge = "🟡 MEDIUM (Advisory Match)";
-
-      let kevStr = "🛡️ 0 Active KEV";
-      if (d.kev_count > 0) {
-        kevStr = `🚨 ${d.kev_count} Active KEV (${kevCves.join(", ")})`;
-      }
-
-      let exposureStr = "✔️ No Exposed Services";
+      let exposureStr = "None";
       if (d.exposed_count > 0) {
         const reasons = (d.matches || [])
           .filter((m) => m.exposure_status === "EXPOSED")
           .map((m) => m.exposure_reason)
           .filter(Boolean);
-        exposureStr = reasons.length ? `⚠️ EXPOSED (${reasons[0]})` : "⚠️ EXPOSED in config";
+        exposureStr = reasons.length ? `Exposed: ${reasons[0]}` : "Exposed in config";
       } else if (d.ssl_vpn_enabled === false) {
-        exposureStr = "🛡️ Mitigated (SSL-VPN Disabled)";
+        exposureStr = "Mitigated (SSL-VPN Disabled)";
       }
 
       return [
@@ -493,17 +472,16 @@
         d.vendor || "",
         d.model || "",
         d.version || "",
-        tierBadge,
-        kevStr,
+        d.risk_tier || "PASS",
+        d.kev_count > 0 ? `${d.kev_count} (${kevCves.join(", ")})` : "0",
         exposureStr,
         targetVer,
-        upNote ? `📋 ${upNote}` : "",
+        upNote,
         allCves.join("; ")
       ].map(csvCell).join(",");
     });
 
-    // UTF-8 BOM for automatic Microsoft Excel & Google Sheets character recognition
-    const csvContent = "\uFEFF" + banner + [headers.map(csvCell).join(","), ...rows].join("\r\n");
+    const csvContent = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -514,147 +492,9 @@
     funnelTrack("audit_csv_exported", { devices: devices.length });
   }
 
-  function exportStyledExcel() {
-    if (!fleetAssets.length) return;
-    const evalRes = Core.evaluateFleet(fleetAssets, bundle || { advisories: [] });
-    const devices = evalRes.devices || [];
-    const s = evalRes.summary || {};
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const needUpdate = s.total_devices - s.passing_devices;
-
-    function escH(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    const rowsHtml = devices.map((d) => {
-      const up = d.upgrade || {};
-      const targetVer = up.target_version || "Up to date";
-      const upNote = up.note || (d.matched_count === 0 ? "Firmware matches no active CVEs" : "");
-      const allCves = (d.matches || []).map((m) => m.cve_id + (m.is_kev ? " [KEV]" : ""));
-
-      let badgeBg = "#DCFCE7";
-      let badgeColor = "#166534";
-      let statusLabel = "PASS";
-      if (d.risk_tier === "CRITICAL") {
-        badgeBg = "#FEE2E2";
-        badgeColor = "#991B1B";
-        statusLabel = "CRITICAL";
-      } else if (d.risk_tier === "HIGH") {
-        badgeBg = "#FFEDD5";
-        badgeColor = "#9A3412";
-        statusLabel = "HIGH";
-      } else if (d.risk_tier === "MEDIUM") {
-        badgeBg = "#FEF3C7";
-        badgeColor = "#92400E";
-        statusLabel = "MEDIUM";
-      }
-
-      let exposureStr = "Not Exposed";
-      if (d.exposed_count > 0) {
-        const reasons = (d.matches || [])
-          .filter((m) => m.exposure_status === "EXPOSED")
-          .map((m) => m.exposure_reason)
-          .filter(Boolean);
-        exposureStr = reasons.length ? `EXPOSED (${reasons[0]})` : "EXPOSED";
-      } else if (d.ssl_vpn_enabled === false) {
-        exposureStr = "Mitigated (SSL-VPN Disabled)";
-      }
-
-      return `
-        <tr>
-          <td style="font-weight:600; padding:8px 12px; border:1px solid #CBD5E1;">${escH(d.client || "Default Client")}</td>
-          <td style="padding:8px 12px; border:1px solid #CBD5E1;">${escH(d.hostname || "firewall")}</td>
-          <td style="padding:8px 12px; border:1px solid #CBD5E1;">${escH(d.vendor || "")}</td>
-          <td style="padding:8px 12px; border:1px solid #CBD5E1;">${escH(d.model || "")}</td>
-          <td style="font-family:Consolas, monospace; padding:8px 12px; border:1px solid #CBD5E1;">${escH(d.version || "")}</td>
-          <td style="background:${badgeBg}; color:${badgeColor}; font-weight:bold; text-align:center; padding:8px 12px; border:1px solid #CBD5E1;">${escH(statusLabel)}</td>
-          <td style="text-align:center; font-weight:600; padding:8px 12px; border:1px solid #CBD5E1; color:${d.kev_count > 0 ? "#DC2626" : "#4B5563"};">${d.kev_count}</td>
-          <td style="padding:8px 12px; border:1px solid #CBD5E1;">${escH(exposureStr)}</td>
-          <td style="font-family:Consolas, monospace; font-weight:bold; color:#0284C7; padding:8px 12px; border:1px solid #CBD5E1;">${escH(targetVer)}</td>
-          <td style="padding:8px 12px; border:1px solid #CBD5E1; font-size:12px;">${escH(upNote)}</td>
-          <td style="font-family:Consolas, monospace; font-size:11px; padding:8px 12px; border:1px solid #CBD5E1;">${escH(allCves.join("; "))}</td>
-        </tr>`;
-    }).join("");
-
-    const excelHtml = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-      <head>
-        <meta charset="utf-8">
-        <!--[if gte mso 9]>
-        <xml>
-          <x:ExcelWorkbook>
-            <x:ExcelWorksheets>
-              <x:ExcelWorksheet>
-                <x:Name>Firewall Compliance Audit</x:Name>
-                <x:WorksheetOptions>
-                  <x:DisplayGridlines/>
-                </x:WorksheetOptions>
-              </x:ExcelWorksheet>
-            </x:ExcelWorksheets>
-          </x:ExcelWorkbook>
-        </xml>
-        <![endif]-->
-        <style>
-          body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; }
-          table { border-collapse: collapse; width: 100%; }
-          th { background-color: #0F172A; color: #FFFFFF; font-weight: bold; text-align: left; padding: 10px 12px; border: 1px solid #CBD5E1; font-size: 13px; }
-          td { border: 1px solid #CBD5E1; font-size: 12.5px; }
-        </style>
-      </head>
-      <body>
-        <h2 style="color:#0F172A; margin:0 0 4px;">PATCHPROOF FIREWALL FIRMWARE &amp; CISA KEV AUDIT REPORT</h2>
-        <p style="color:#475569; margin:0 0 16px; font-size:13px;">
-          <strong>Date:</strong> ${dateStr} &nbsp;|&nbsp;
-          <strong>Total Firewalls:</strong> ${s.total_devices || 0} &nbsp;|&nbsp;
-          <strong>Actively Exploited (KEV):</strong> <span style="color:#DC2626; font-weight:bold;">${s.total_kev_hits || 0}</span> &nbsp;|&nbsp;
-          <strong>Exposed in Config:</strong> <span style="color:#D97706; font-weight:bold;">${s.exposed_devices || 0}</span> &nbsp;|&nbsp;
-          <strong>Action Needed:</strong> ${needUpdate || 0}
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Hostname</th>
-              <th>Vendor</th>
-              <th>Model</th>
-              <th>Current Firmware</th>
-              <th>Compliance Tier</th>
-              <th>KEV Exploits</th>
-              <th>Config Exposure</th>
-              <th>Safe Target Firmware</th>
-              <th>Upgrade Guidance</th>
-              <th>Matched CVEs</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </body>
-      </html>`;
-
-    const blob = new Blob([excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `patchproof-firewall-audit-${dateStr}.xls`;
-    a.click();
-    URL.revokeObjectURL(url);
-    funnelTrack("audit_excel_exported", { devices: devices.length });
-  }
-
   const downloadCsvBtn = document.getElementById("downloadCsvBtn");
   if (downloadCsvBtn) {
     downloadCsvBtn.addEventListener("click", exportAuditCsv);
-  }
-
-  const downloadXlsBtn = document.getElementById("downloadXlsBtn");
-  if (downloadXlsBtn) {
-    downloadXlsBtn.addEventListener("click", exportStyledExcel);
   }
 
   document.getElementById("printBtn").addEventListener("click", () => window.print());
