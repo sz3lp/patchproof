@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatchProof — Deterministic Firewall Firmware &amp; KEV Audit</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -27,7 +27,7 @@
           Daily Monitoring ($49/mo)
         </a>
       </div>
-      <div class="nav-right" id="navUser" hidden>
+      <div class="nav-right" id="navUser" hidden style="display: none;">
         <span class="catalog-badge" id="feedMetaUser">Catalog active</span>
         <div class="pro-user-pill">
           <span class="status-dot green-dot"></span>
@@ -48,7 +48,7 @@
     </div>
 
     <!-- Pro Control Panel (Visible when logged in) -->
-    <section id="proDashboard" class="card pro-dashboard no-print" hidden>
+    <section id="proDashboard" class="card pro-dashboard no-print" hidden style="display: none;">
       <div class="pro-dash-header">
         <div>
           <div class="pro-badge">PRO MONITORING DASHBOARD</div>
@@ -209,7 +209,7 @@
   </div>
 
   <!-- Sign In Modal -->
-  <div id="signInModal" class="modal-backdrop" hidden>
+  <div id="signInModal" class="modal-backdrop" hidden style="display: none;">
     <div class="modal-card">
       <div class="modal-head">
         <h3>Sign in to PatchProof Pro</h3>

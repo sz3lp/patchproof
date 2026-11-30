@@ -424,12 +424,41 @@
     return false;
   }
 
+  function openModal() {
+    if (signInModal) {
+      signInModal.hidden = false;
+      signInModal.style.display = "flex";
+      if (signInError) signInError.hidden = true;
+      if (signInEmail) signInEmail.focus();
+    }
+  }
+
+  function closeModal() {
+    if (signInModal) {
+      signInModal.hidden = true;
+      signInModal.style.display = "none";
+    }
+  }
+
   function applyProUI(user) {
-    if (navGuest) navGuest.hidden = true;
-    if (navUser) navUser.hidden = false;
+    if (navGuest) {
+      navGuest.hidden = true;
+      navGuest.style.display = "none";
+    }
+    if (navUser) {
+      navUser.hidden = false;
+      navUser.style.display = "flex";
+    }
     if (userEmailTag) userEmailTag.textContent = user.email;
-    if (proDashboard) proDashboard.hidden = false;
-    if (proCard) proCard.hidden = true;
+    if (proDashboard) {
+      proDashboard.hidden = false;
+      proDashboard.style.display = "block";
+    }
+    if (proCard) {
+      proCard.hidden = true;
+      proCard.style.display = "none";
+    }
+    closeModal();
 
     if (proWebhookInput && user.account && user.account.webhook_url) {
       proWebhookInput.value = user.account.webhook_url;
@@ -456,32 +485,36 @@
   function signOut() {
     currentProUser = null;
     localStorage.removeItem("patchproof_pro_user");
-    if (navGuest) navGuest.hidden = false;
-    if (navUser) navUser.hidden = true;
-    if (proDashboard) proDashboard.hidden = true;
-    if (proCard && fleetAssets.length) proCard.hidden = false;
+    if (navGuest) {
+      navGuest.hidden = false;
+      navGuest.style.display = "flex";
+    }
+    if (navUser) {
+      navUser.hidden = true;
+      navUser.style.display = "none";
+    }
+    if (proDashboard) {
+      proDashboard.hidden = true;
+      proDashboard.style.display = "none";
+    }
+    if (proCard && fleetAssets.length) {
+      proCard.hidden = false;
+      proCard.style.display = "flex";
+    }
   }
 
   if (openSignInBtn) {
-    openSignInBtn.addEventListener("click", () => {
-      if (signInModal) {
-        signInError.hidden = true;
-        signInModal.hidden = false;
-        signInEmail.focus();
-      }
-    });
+    openSignInBtn.addEventListener("click", openModal);
   }
 
   if (signInModal) {
     signInModal.addEventListener("click", (e) => {
-      if (e.target === signInModal) signInModal.hidden = true;
+      if (e.target === signInModal) closeModal();
     });
   }
 
   if (closeSignInBtn) {
-    closeSignInBtn.addEventListener("click", () => {
-      if (signInModal) signInModal.hidden = true;
-    });
+    closeSignInBtn.addEventListener("click", closeModal);
   }
 
   if (signInForm) {
@@ -503,7 +536,7 @@
       }
 
       if (ok) {
-        if (signInModal) signInModal.hidden = true;
+        closeModal();
       } else {
         if (signInError) {
           signInError.textContent = "No active $49/mo subscription found for this email. Check your checkout email address.";
@@ -610,9 +643,8 @@
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("subscribed") === "true") {
       if (subscribedBanner) subscribedBanner.hidden = false;
-      // Auto-open sign in if not currently logged in
-      if (!currentProUser && signInModal) {
-        signInModal.hidden = false;
+      if (!currentProUser) {
+        openModal();
       }
     }
   } catch (err) {}
