@@ -7,9 +7,41 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// In-memory rate limiting store for login/auth requests: IP -> { count, resetAt }
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const MAX_ATTEMPTS = 10;
+const WINDOW_MS = 60 * 1000; // 10 attempts per minute
+
+function isRateLimited(identifier: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(identifier);
+  if (!entry || entry.resetAt < now) {
+    rateLimitMap.set(identifier, { count: 1, resetAt: now + WINDOW_MS });
+    return false;
+  }
+  entry.count++;
+  return entry.count > MAX_ATTEMPTS;
+}
+
+function generateSecureToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+
+  const clientIp = req.headers.get("x-forwarded-for") || "unknown";
+  if (isRateLimited(clientIp)) {
+    return new Response(
+      JSON.stringify({ error: "Too many requests. Please try again in 60 seconds." }),
+      { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -18,115 +50,226 @@ Deno.serve(async (req: Request) => {
 
   const url = new URL(req.url);
 
-  // 1. Check Pro status by email
+  // 1. Authenticate / Check Pro status
   if (req.method === "GET") {
+    const authHeader = req.headers.get("authorization");
+    const bearerToken = authHeader ? authHeader.replace(/^Bearer\s+/i, "").trim() : "";
+    const tokenParam = (url.searchParams.get("token") || "").trim();
+    const token = bearerToken || tokenParam;
     const email = (url.searchParams.get("email") || "").trim().toLowerCase();
-    if (!email) {
-      return new Response(JSON.stringify({ error: "Email required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
 
-    const { data: account, error } = await supabase
-      .from("msp_accounts")
-      .select("id, email, company_name, subscription_status, webhook_url, created_at")
-      .eq("email", email)
-      .maybeSingle();
+    // Case A: Authenticate by existing Session Token
+    if (token) {
+      const { data: account, error } = await supabase
+        .from("msp_accounts")
+        .select("id, email, company_name, subscription_status, webhook_url, session_token, token_expires_at")
+        .eq("session_token", token)
+        .maybeSingle();
 
-    if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+      if (error) {
+        console.error("DB error looking up token:", error);
+        return new Response(JSON.stringify({ error: "Authentication service error" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
-    if (!account || account.subscription_status !== "active") {
+      if (!account || account.subscription_status !== "active") {
+        return new Response(
+          JSON.stringify({ active: false, error: "Session invalid or subscription inactive" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Check expiry
+      if (account.token_expires_at && new Date(account.token_expires_at).getTime() < Date.now()) {
+        return new Response(
+          JSON.stringify({ active: false, error: "Session expired. Please sign in again." }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: assets } = await supabase
+        .from("fleet_assets")
+        .select("client_name, hostname, vendor, product, model, version, ssl_vpn_enabled, wan_admin_exposed")
+        .eq("msp_id", account.id);
+
       return new Response(
-        JSON.stringify({ active: false, message: "No active subscription found for this email." }),
+        JSON.stringify({
+          active: true,
+          token: account.session_token,
+          expires_at: account.token_expires_at,
+          account: {
+            id: account.id,
+            email: account.email,
+            company_name: account.company_name,
+            webhook_url: account.webhook_url,
+            subscription_status: account.subscription_status,
+          },
+          saved_assets: assets || [],
+        }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Also fetch their currently saved fleet assets
-    const { data: assets } = await supabase
-      .from("fleet_assets")
-      .select("client_name, hostname, vendor, product, model, version, ssl_vpn_enabled, wan_admin_exposed")
-      .eq("msp_id", account.id);
+    // Case B: Unlock Pro via Email lookup
+    if (email) {
+      const { data: account, error } = await supabase
+        .from("msp_accounts")
+        .select("id, email, company_name, subscription_status, webhook_url, session_token, token_expires_at")
+        .eq("email", email)
+        .maybeSingle();
 
-    return new Response(
-      JSON.stringify({
-        active: true,
-        account: {
-          id: account.id,
-          email: account.email,
-          company_name: account.company_name,
-          webhook_url: account.webhook_url,
-          subscription_status: account.subscription_status,
-        },
-        saved_assets: assets || [],
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+      if (error) {
+        console.error("DB error during email lookup:", error);
+        return new Response(JSON.stringify({ error: "Authentication service error" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!account || account.subscription_status !== "active") {
+        return new Response(
+          JSON.stringify({ active: false, message: "No active subscription found for this email." }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Issue or renew a 30-day session token
+      let sessionToken = account.session_token;
+      let expiresAt = account.token_expires_at;
+      if (!sessionToken || !expiresAt || new Date(expiresAt).getTime() < Date.now()) {
+        sessionToken = generateSecureToken();
+        expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        await supabase
+          .from("msp_accounts")
+          .update({
+            session_token: sessionToken,
+            token_expires_at: expiresAt,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", account.id);
+      }
+
+      const { data: assets } = await supabase
+        .from("fleet_assets")
+        .select("client_name, hostname, vendor, product, model, version, ssl_vpn_enabled, wan_admin_exposed")
+        .eq("msp_id", account.id);
+
+      return new Response(
+        JSON.stringify({
+          active: true,
+          token: sessionToken,
+          expires_at: expiresAt,
+          account: {
+            id: account.id,
+            email: account.email,
+            company_name: account.company_name,
+            webhook_url: account.webhook_url,
+            subscription_status: account.subscription_status,
+          },
+          saved_assets: assets || [],
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: "Session token or email required" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
-  // 2. Save Webhook & Fleet Assets
+  // 2. Protected Action: Save Webhook & Fleet Assets (Requires Valid Session Token)
   if (req.method === "POST") {
     let body: any = {};
     try {
       body = await req.json();
     } catch {
-      return new Response(JSON.stringify({ error: "Invalid JSON" }), {
+      return new Response(JSON.stringify({ error: "Malformed JSON payload" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const email = (body.email || "").trim().toLowerCase();
-    if (!email) {
-      return new Response(JSON.stringify({ error: "Email required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    // Extract session token from Authorization header or body
+    const authHeader = req.headers.get("authorization");
+    const bearerToken = authHeader ? authHeader.replace(/^Bearer\s+/i, "").trim() : "";
+    const token = bearerToken || (body.token ? String(body.token).trim() : "");
+
+    if (!token) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required. Missing session token." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Verify active account
-    const { data: account, error: accErr } = await supabase
+    // Authenticate caller on server
+    const { data: account, error: authErr } = await supabase
       .from("msp_accounts")
-      .select("id, subscription_status")
-      .eq("email", email)
+      .select("id, email, subscription_status, token_expires_at")
+      .eq("session_token", token)
       .maybeSingle();
 
-    if (accErr || !account || account.subscription_status !== "active") {
+    if (authErr || !account) {
       return new Response(
-        JSON.stringify({ error: "Active Pro subscription required to save fleet monitoring." }),
+        JSON.stringify({ error: "Invalid session token." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (account.subscription_status !== "active") {
+      return new Response(
+        JSON.stringify({ error: "Active Pro subscription required." }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Update webhook URL if provided
+    if (account.token_expires_at && new Date(account.token_expires_at).getTime() < Date.now()) {
+      return new Response(
+        JSON.stringify({ error: "Session expired. Please log in again." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Tenant isolation: All mutations strictly bound to verified account.id
     if (typeof body.webhook_url === "string") {
+      const cleanUrl = body.webhook_url.trim();
+      // Basic URL validation
+      if (cleanUrl && !cleanUrl.startsWith("https://")) {
+        return new Response(
+          JSON.stringify({ error: "Webhook URL must be a secure HTTPS endpoint." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       await supabase
         .from("msp_accounts")
-        .update({ webhook_url: body.webhook_url.trim(), updated_at: new Date().toISOString() })
+        .update({ webhook_url: cleanUrl, updated_at: new Date().toISOString() })
         .eq("id", account.id);
     }
 
-    // Save fleet assets if provided
     if (Array.isArray(body.assets)) {
-      // Clear previous fleet assets and insert new list
+      // Validate array bounds to prevent payload exhaustion
+      if (body.assets.length > 500) {
+        return new Response(
+          JSON.stringify({ error: "Fleet size exceeds 500 devices limit per batch." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Clear previous fleet assets and insert validated rows
       await supabase.from("fleet_assets").delete().eq("msp_id", account.id);
 
       const rows = body.assets.map((a: any) => ({
         msp_id: account.id,
-        client_name: a.client || a.client_name || "Default Client",
-        hostname: a.hostname || "firewall",
-        vendor: a.vendor || "fortinet",
-        product: a.product || "fortios",
-        model: a.model || "",
-        version: a.version || "",
-        ssl_vpn_enabled: a.ssl_vpn_enabled ?? null,
-        wan_admin_exposed: a.wan_admin_exposed ?? null,
+        client_name: String(a.client || a.client_name || "Default Client").slice(0, 100),
+        hostname: String(a.hostname || "firewall").slice(0, 100),
+        vendor: String(a.vendor || "fortinet").slice(0, 50),
+        product: String(a.product || "fortios").slice(0, 50),
+        model: String(a.model || "").slice(0, 50),
+        version: String(a.version || "").slice(0, 50),
+        ssl_vpn_enabled: a.ssl_vpn_enabled === true ? true : a.ssl_vpn_enabled === false ? false : null,
+        wan_admin_exposed: a.wan_admin_exposed === true ? true : a.wan_admin_exposed === false ? false : null,
         updated_at: new Date().toISOString(),
       }));
 
@@ -134,13 +277,16 @@ Deno.serve(async (req: Request) => {
         const { error: insertErr } = await supabase.from("fleet_assets").insert(rows);
         if (insertErr) {
           console.error("Failed to insert fleet assets:", insertErr);
+          return new Response(
+            JSON.stringify({ error: "Failed to store fleet assets." }),
+            { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
         }
       }
     }
 
-    // If test_alert is true and webhook_url is present, send test ping
     let testResult = null;
-    if (body.test_alert && body.webhook_url) {
+    if (body.test_alert && body.webhook_url && body.webhook_url.startsWith("https://")) {
       try {
         const testPayload = {
           text: `🚨 *PatchProof Pro Webhook Test*\nYour automated daily PSIRT/KEV firewall monitoring is connected. Next check scheduled for 06:15 UTC.`,
@@ -152,7 +298,8 @@ Deno.serve(async (req: Request) => {
         });
         testResult = hookResp.ok ? "delivered" : `HTTP ${hookResp.status}`;
       } catch (e: any) {
-        testResult = `failed: ${e.message}`;
+        console.error("Webhook test failed:", e.message);
+        testResult = "failed to connect";
       }
     }
 

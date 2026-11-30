@@ -48,3 +48,12 @@ data/pro/*
 data/sync/*
 *.sqlite
 *.db
+
+# Environment & Secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.cert
+

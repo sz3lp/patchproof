@@ -330,9 +330,27 @@
     processBulkText(bulkInput.value);
   });
 
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB limit
+  const ALLOWED_EXTS = [".csv", ".conf", ".txt", ".cfg", ".log"];
+
+  function validateFile(file) {
+    if (!file) return false;
+    if (file.size > MAX_FILE_SIZE) {
+      alert(`File too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed size is 5 MB.`);
+      return false;
+    }
+    const name = (file.name || "").toLowerCase();
+    const hasAllowedExt = ALLOWED_EXTS.some((ext) => name.endsWith(ext));
+    if (!hasAllowedExt) {
+      alert(`Unsupported file format. Please upload a .conf, .csv, .cfg, or .txt firewall backup.`);
+      return false;
+    }
+    return true;
+  }
+
   document.getElementById("fileInput").addEventListener("change", (e) => {
     const file = e.target.files[0];
-    if (!file) return;
+    if (!validateFile(file)) return;
     const reader = new FileReader();
     reader.onload = () => {
       bulkInput.value = String(reader.result || "");
@@ -356,7 +374,7 @@
   });
   dropArea.addEventListener("drop", (e) => {
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (!file) return;
+    if (!validateFile(file)) return;
     const reader = new FileReader();
     reader.onload = () => {
       bulkInput.value = String(reader.result || "");
@@ -411,6 +429,8 @@
       if (data.active && data.account) {
         currentProUser = {
           email: data.account.email,
+          token: data.token,
+          expires_at: data.expires_at,
           account: data.account,
           saved_assets: data.saved_assets || [],
         };
@@ -552,7 +572,11 @@
 
   if (saveWebhookBtn) {
     saveWebhookBtn.addEventListener("click", async () => {
-      if (!currentProUser) return;
+      if (!currentProUser || !currentProUser.token) {
+        webhookStatusText.textContent = "Please sign in to update settings.";
+        webhookStatusText.style.color = "var(--red)";
+        return;
+      }
       const hook = (proWebhookInput.value || "").trim();
       saveWebhookBtn.disabled = true;
       saveWebhookBtn.textContent = "Testing...";
@@ -561,9 +585,12 @@
       try {
         const resp = await fetch(SUPABASE_FN_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
           body: JSON.stringify({
-            email: currentProUser.email,
+            token: currentProUser.token,
             webhook_url: hook,
             test_alert: true,
           }),
@@ -591,7 +618,11 @@
 
   if (syncFleetBtn) {
     syncFleetBtn.addEventListener("click", async () => {
-      if (!currentProUser) return;
+      if (!currentProUser || !currentProUser.token) {
+        syncFleetStatus.textContent = "Please sign in to save monitoring.";
+        syncFleetStatus.style.color = "var(--red)";
+        return;
+      }
       if (!fleetAssets.length) {
         syncFleetStatus.textContent = "Check or drop a fleet above first before saving.";
         syncFleetStatus.style.color = "var(--amber)";
@@ -605,9 +636,12 @@
       try {
         const resp = await fetch(SUPABASE_FN_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
           body: JSON.stringify({
-            email: currentProUser.email,
+            token: currentProUser.token,
             assets: fleetAssets,
           }),
         });
@@ -636,8 +670,32 @@
   try {
     const rawStored = localStorage.getItem("patchproof_pro_user");
     if (rawStored) {
-      currentProUser = JSON.parse(rawStored);
-      applyProUI(currentProUser);
+      const parsed = JSON.parse(rawStored);
+      if (parsed && parsed.token) {
+        currentProUser = parsed;
+        applyProUI(currentProUser);
+        // Verify token with server in background to ensure subscription is still active and unexpired
+        fetch(`${SUPABASE_FN_URL}?token=${encodeURIComponent(parsed.token)}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data && data.active) {
+              currentProUser = {
+                email: data.account.email,
+                token: data.token || parsed.token,
+                expires_at: data.expires_at,
+                account: data.account,
+                saved_assets: data.saved_assets || [],
+              };
+              localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
+              applyProUI(currentProUser);
+            } else {
+              signOut();
+            }
+          })
+          .catch(() => {});
+      } else if (parsed && parsed.email) {
+        verifyAndApplyProUser(parsed.email);
+      }
     }
 
     const urlParams = new URLSearchParams(window.location.search);
