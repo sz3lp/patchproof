@@ -15,7 +15,16 @@
     "Metro Clinic,FTD-METRO-1120,Cisco,Firepower 1120,7.2.5,false,false"
   ].join("\n");
 
+  const SUPABASE_BASE = "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1";
+  const PRO_AUTH_URL = `${SUPABASE_BASE}/pro-auth`;
+  const DAILY_MONITOR_URL = `${SUPABASE_BASE}/daily-monitor`;
+  const STRIPE_LINK_URL = "https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00";
+
+  let currentProUser = null;
+  let activeAuthEmail = "";
+
   const feedMetaEl = document.getElementById("feedMeta");
+  const feedMetaUserEl = document.getElementById("feedMetaUser");
   const bulkInput = document.getElementById("bulkInput");
   const checkBulkBtn = document.getElementById("checkBulkBtn");
   const dropArea = document.getElementById("dropArea");
@@ -27,38 +36,47 @@
   const proCard = document.getElementById("proCard");
   const subscribedBanner = document.getElementById("subscribedBanner");
 
-  const SUPABASE_FN_URL = "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth";
-  let currentProUser = null;
-
-  function funnelTrack(step, payload = {}) {
-    try {
-      const eventDetail = { step, timestamp: new Date().toISOString(), ...payload };
-      window.dispatchEvent(new CustomEvent("patchproof:funnel", { detail: eventDetail }));
-      if (window.dataLayer && Array.isArray(window.dataLayer)) {
-        window.dataLayer.push({ event: "patchproof_" + step, ...payload });
-      }
-      console.log(`[PatchProof Funnel: ${step}]`, payload);
-    } catch (_) {}
-  }
-
   const navGuest = document.getElementById("navGuest");
   const navUser = document.getElementById("navUser");
   const userEmailTag = document.getElementById("userEmailTag");
   const proDashboard = document.getElementById("proDashboard");
+  const proCompanyInput = document.getElementById("proCompanyInput");
   const proWebhookInput = document.getElementById("proWebhookInput");
   const saveWebhookBtn = document.getElementById("saveWebhookBtn");
   const webhookStatusText = document.getElementById("webhookStatusText");
   const syncFleetBtn = document.getElementById("syncFleetBtn");
+  const runMonitorNowBtn = document.getElementById("runMonitorNowBtn");
   const syncFleetStatus = document.getElementById("syncFleetStatus");
   const savedFleetCount = document.getElementById("savedFleetCount");
+  const lastScanMeta = document.getElementById("lastScanMeta");
+  const manageBillingBtn = document.getElementById("manageBillingBtn");
+  const deleteDataBtn = document.getElementById("deleteDataBtn");
+  const matrixGuestFooter = document.getElementById("matrixGuestFooter");
+  const matrixProFooter = document.getElementById("matrixProFooter");
+  const footerProLink = document.getElementById("footerProLink");
 
   const signInModal = document.getElementById("signInModal");
+  const modalTitle = document.getElementById("modalTitle");
   const openSignInBtn = document.getElementById("openSignInBtn");
   const closeSignInBtn = document.getElementById("closeSignInBtn");
-  const signInForm = document.getElementById("signInForm");
-  const signInEmail = document.getElementById("signInEmail");
   const signInError = document.getElementById("signInError");
   const signOutBtn = document.getElementById("signOutBtn");
+
+  const authStepEmail = document.getElementById("authStepEmail");
+  const authStepSetup = document.getElementById("authStepSetup");
+  const authStepPassword = document.getElementById("authStepPassword");
+  const authStepReset = document.getElementById("authStepReset");
+  const signInEmail = document.getElementById("signInEmail");
+
+  function funnelTrack(step, payload = {}) {
+    try {
+      const detail = { step, timestamp: new Date().toISOString(), ...payload };
+      window.dispatchEvent(new CustomEvent("patchproof:funnel", { detail }));
+      if (window.dataLayer && Array.isArray(window.dataLayer)) {
+        window.dataLayer.push({ event: "patchproof_" + step, ...payload });
+      }
+    } catch (_) {}
+  }
 
   function decodeHtmlEntities(str) {
     return String(str || "")
@@ -93,13 +111,12 @@
       const dateStr = (bundle.generated_at || "").slice(0, 10) || "2026-11-30";
       const total = c.total_advisories || 479;
       const kev = c.kev_advisories || 46;
-      const label = `Catalog ${dateStr} · ${total} advisories (${kev} KEV) · Runs locally`;
+      const label = `${total} Advisories · ${kev} KEV · ${dateStr}`;
       if (feedMetaEl) feedMetaEl.textContent = label;
-      const feedMetaUserEl = document.getElementById("feedMetaUser");
       if (feedMetaUserEl) feedMetaUserEl.textContent = label;
       if (fleetAssets.length) render();
     } catch (err) {
-      console.warn("Could not refresh advisory catalog live, keeping local cache:", err);
+      console.warn("Could not refresh advisory catalog live:", err);
     }
   }
 
@@ -107,7 +124,6 @@
     if (d.matched_count === 0) {
       return `No known vulnerabilities in the current catalog match <strong>${esc(d.version)}</strong>.`;
     }
-
     const parts = [];
     if (d.kev_count > 0) {
       parts.push(
@@ -118,7 +134,6 @@
         `<strong>${d.matched_count} advisories</strong> affect <code>${esc(d.version)}</code> (none currently on CISA KEV).`
       );
     }
-
     if (d.exposed_count > 0) {
       const surfaces = [];
       if (d.ssl_vpn_enabled) surfaces.push("SSL-VPN");
@@ -129,30 +144,25 @@
     } else {
       parts.push("Config not attached—verify manually whether SSL-VPN or WAN admin is open.");
     }
-
     return parts.join(" ");
   }
 
   function renderCveRow(m) {
     const link = m.advisory_url || m.nvd_url;
     const linkLabel = m.advisory_id && !m.advisory_id.startsWith("CVE-") ? m.advisory_id : "Advisory";
-
     let cvssPill = "";
     if (m.cvss_score) {
       const score = Number(m.cvss_score) || 0;
       const cvssClass = score >= 9.0 ? "pill-crit" : score >= 7.0 ? "pill-high" : "pill-med";
       cvssPill = `<span class="pill ${cvssClass}">CVSS ${m.cvss_score}</span>`;
     }
-
-    const kevPill = m.is_kev ? '<span class="pill pill-kev">Actively exploited (KEV)</span>' : '';
-
+    const kevPill = m.is_kev ? '<span class="pill pill-kev">Actively exploited (KEV)</span>' : "";
     let expPill = "";
     if (m.exposure_status === "EXPOSED") {
       expPill = '<span class="pill pill-exposed">Exposed in config</span>';
     } else if (m.exposure_status === "MITIGATED_BY_CONFIG") {
       expPill = '<span class="pill pill-mitigated">Mitigated in config</span>';
     }
-
     return `
       <li class="cve-item">
         <div class="cve-item-top">
@@ -207,8 +217,17 @@
       resultsSummary.textContent = `${needUpdate} of ${s.total_devices} ${s.total_devices === 1 ? "device needs" : "devices need"} updates${expStr}`;
     }
 
-    document.getElementById("printMeta").textContent =
-      `Generated ${evalRes.evaluated_at} · Catalog ${evalRes.advisory_bundle_generated_at} · ${resultsSummary.textContent}`;
+    const companyName = (currentProUser && currentProUser.account && currentProUser.account.company_name) || "";
+    const printTitle = document.getElementById("printTitle");
+    if (printTitle) {
+      printTitle.textContent = companyName
+        ? `${companyName} — Firewall Firmware & CISA KEV Compliance Report`
+        : "Firewall Firmware & CISA KEV Compliance Report";
+    }
+    const printMeta = document.getElementById("printMeta");
+    if (printMeta) {
+      printMeta.textContent = `Generated ${evalRes.evaluated_at} · Catalog ${evalRes.advisory_bundle_generated_at} · ${resultsSummary.textContent}`;
+    }
 
     resultsSection.hidden = false;
     if (proCard) proCard.hidden = !!currentProUser;
@@ -289,7 +308,6 @@
     const text = (rawText || "").trim();
     if (!text) return;
 
-    // Detect config vs CSV
     const looksLikeConfig =
       /^#config-version=/m.test(text) ||
       text.includes("config system global") ||
@@ -322,38 +340,45 @@
     alert("Could not parse as a FortiGate/Cisco config or CSV with a version column.");
   }
 
-  document.getElementById("quickAddForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const [vendor, product] = document.getElementById("qaProduct").value.split(":");
-    const version = document.getElementById("qaVersion").value.trim();
-    if (!version) return;
-    const label = document.getElementById("qaHost").value.trim() || `${product.replace("cisco_", "Cisco ").replace("fortios", "FortiGate")} (${version})`;
+  const quickAddForm = document.getElementById("quickAddForm");
+  if (quickAddForm) {
+    quickAddForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const [vendor, product] = document.getElementById("qaProduct").value.split(":");
+      const version = document.getElementById("qaVersion").value.trim();
+      if (!version) return;
+      const label = document.getElementById("qaHost").value.trim() || `${product.replace("cisco_", "Cisco ").replace("fortios", "FortiGate")} (${version})`;
 
-    fleetAssets.unshift({
-      client: "Default Client",
-      hostname: label,
-      vendor,
-      product,
-      model: product === "fortios" ? "FortiGate" : product.replace("cisco_", "Cisco ").toUpperCase(),
-      version,
-      ssl_vpn_enabled: null,
-      wan_admin_exposed: null,
-      source_type: "manual",
+      fleetAssets.unshift({
+        client: "Default Client",
+        hostname: label,
+        vendor,
+        product,
+        model: product === "fortios" ? "FortiGate" : product.replace("cisco_", "Cisco ").toUpperCase(),
+        version,
+        ssl_vpn_enabled: null,
+        wan_admin_exposed: null,
+        source_type: "manual",
+      });
+      document.getElementById("qaVersion").value = "";
+      document.getElementById("qaHost").value = "";
+      render();
     });
-    document.getElementById("qaVersion").value = "";
-    document.getElementById("qaHost").value = "";
-    render();
-  });
+  }
 
-  bulkInput.addEventListener("input", () => {
-    checkBulkBtn.hidden = !bulkInput.value.trim();
-  });
+  if (bulkInput) {
+    bulkInput.addEventListener("input", () => {
+      if (checkBulkBtn) checkBulkBtn.hidden = !bulkInput.value.trim();
+    });
+  }
 
-  checkBulkBtn.addEventListener("click", () => {
-    processBulkText(bulkInput.value);
-  });
+  if (checkBulkBtn) {
+    checkBulkBtn.addEventListener("click", () => {
+      processBulkText(bulkInput.value);
+    });
+  }
 
-  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB limit
+  const MAX_FILE_SIZE = 5 * 1024 * 1024;
   const ALLOWED_EXTS = [".csv", ".conf", ".txt", ".cfg", ".log"];
 
   function validateFile(file) {
@@ -363,64 +388,74 @@
       return false;
     }
     const name = (file.name || "").toLowerCase();
-    const hasAllowedExt = ALLOWED_EXTS.some((ext) => name.endsWith(ext));
-    if (!hasAllowedExt) {
-      alert(`Unsupported file format. Please upload a .conf, .csv, .cfg, or .txt firewall backup.`);
+    if (!ALLOWED_EXTS.some((ext) => name.endsWith(ext))) {
+      alert("Unsupported file format. Please upload a .conf, .csv, .cfg, or .txt firewall backup.");
       return false;
     }
     return true;
   }
 
-  document.getElementById("fileInput").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!validateFile(file)) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      bulkInput.value = String(reader.result || "");
-      checkBulkBtn.hidden = false;
-      processBulkText(bulkInput.value);
-    };
-    reader.readAsText(file);
-  });
-
-  ["dragenter", "dragover"].forEach((evt) => {
-    dropArea.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropArea.classList.add("drag-over");
+  const fileInput = document.getElementById("fileInput");
+  if (fileInput) {
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!validateFile(file)) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        bulkInput.value = String(reader.result || "");
+        if (checkBulkBtn) checkBulkBtn.hidden = false;
+        processBulkText(bulkInput.value);
+      };
+      reader.readAsText(file);
     });
-  });
-  ["dragleave", "drop"].forEach((evt) => {
-    dropArea.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropArea.classList.remove("drag-over");
+  }
+
+  if (dropArea) {
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropArea.classList.add("drag-over");
+      });
     });
-  });
-  dropArea.addEventListener("drop", (e) => {
-    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (!validateFile(file)) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      bulkInput.value = String(reader.result || "");
-      checkBulkBtn.hidden = false;
-      processBulkText(bulkInput.value);
-    };
-    reader.readAsText(file);
-  });
+    ["dragleave", "drop"].forEach((evt) => {
+      dropArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropArea.classList.remove("drag-over");
+      });
+    });
+    dropArea.addEventListener("drop", (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!validateFile(file)) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        bulkInput.value = String(reader.result || "");
+        if (checkBulkBtn) checkBulkBtn.hidden = false;
+        processBulkText(bulkInput.value);
+      };
+      reader.readAsText(file);
+    });
+  }
 
-  document.getElementById("loadSampleBtn").addEventListener("click", () => {
-    sanitizedDrawer.hidden = true;
-    fleetAssets = Core.parseFleetCsv(SAMPLE_CSV);
-    funnelTrack("sample_loaded", { devices: fleetAssets.length });
-    render();
-  });
+  const loadSampleBtn = document.getElementById("loadSampleBtn");
+  if (loadSampleBtn) {
+    loadSampleBtn.addEventListener("click", () => {
+      sanitizedDrawer.hidden = true;
+      fleetAssets = Core.parseFleetCsv(SAMPLE_CSV);
+      funnelTrack("sample_loaded", { devices: fleetAssets.length });
+      render();
+    });
+  }
 
-  document.getElementById("clearBtn").addEventListener("click", () => {
-    fleetAssets = [];
-    bulkInput.value = "";
-    checkBulkBtn.hidden = true;
-    sanitizedDrawer.hidden = true;
-    render();
-  });
+  const clearBtn = document.getElementById("clearBtn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      fleetAssets = [];
+      if (bulkInput) bulkInput.value = "";
+      if (checkBulkBtn) checkBulkBtn.hidden = true;
+      if (sanitizedDrawer) sanitizedDrawer.hidden = true;
+      render();
+    });
+  }
 
   function exportAuditCsv() {
     if (!fleetAssets.length) return;
@@ -454,10 +489,7 @@
       const up = d.upgrade || {};
       const targetVer = up.target_version || "Up to date";
       const upNote = up.note || (d.matched_count === 0 ? "Firmware matches no active CVEs" : "");
-      
-      const kevCves = (d.matches || [])
-        .filter((m) => m.is_kev)
-        .map((m) => m.cve_id);
+      const kevCves = (d.matches || []).filter((m) => m.is_kev).map((m) => m.cve_id);
       const allCves = (d.matches || []).map((m) => m.cve_id + (m.is_kev ? " (KEV)" : ""));
 
       let exposureStr = "None";
@@ -502,69 +534,72 @@
     downloadCsvBtn.addEventListener("click", exportAuditCsv);
   }
 
-  document.getElementById("printBtn").addEventListener("click", () => window.print());
-
-  document.getElementById("downloadWatchlistBtn").addEventListener("click", () => {
-    const wl = fleetAssets.map((a) => ({
-      client: a.client,
-      hostname: a.hostname,
-      vendor: a.vendor,
-      product: a.product,
-      model: a.model,
-      version: a.version,
-      ssl_vpn_enabled: a.ssl_vpn_enabled,
-      wan_admin_exposed: a.wan_admin_exposed,
-    }));
-    const blob = new Blob([JSON.stringify(wl, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "fw-watchlist.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  async function verifyAndApplyProUser(email) {
-    if (!email) return false;
-    try {
-      const resp = await fetch(`${SUPABASE_FN_URL}?email=${encodeURIComponent(email)}`);
-      if (!resp.ok) return false;
-      const data = await resp.json();
-      if (data.active && data.account) {
-        currentProUser = {
-          email: data.account.email,
-          token: data.token,
-          expires_at: data.expires_at,
-          account: data.account,
-          saved_assets: data.saved_assets || [],
-        };
-        localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-        applyProUI(currentProUser);
-        return true;
-      }
-    } catch (e) {
-      console.error("Pro auth check failed:", e);
-    }
-    return false;
+  const printBtn = document.getElementById("printBtn");
+  if (printBtn) {
+    printBtn.addEventListener("click", () => {
+      funnelTrack("audit_printed");
+      window.print();
+    });
   }
 
-  function openModal() {
-    if (signInModal) {
-      signInModal.hidden = false;
-      signInModal.style.display = "flex";
-      if (signInError) signInError.hidden = true;
-      if (signInEmail) signInEmail.focus();
+  // =========================================================================
+  // Pro Authentication & Workspace Logic
+  // =========================================================================
+  function showAuthStep(step) {
+    if (signInError) {
+      signInError.hidden = true;
+      signInError.textContent = "";
     }
+    if (authStepEmail) authStepEmail.hidden = step !== "email";
+    if (authStepSetup) authStepSetup.hidden = step !== "setup";
+    if (authStepPassword) authStepPassword.hidden = step !== "password";
+    if (authStepReset) authStepReset.hidden = step !== "reset";
+
+    if (modalTitle) {
+      if (step === "setup") modalTitle.textContent = "Secure Your Pro Account";
+      else if (step === "reset") modalTitle.textContent = "Reset Pro Password";
+      else modalTitle.textContent = "Sign in to PatchProof Pro";
+    }
+  }
+
+  function openModal(initialStep = "email") {
+    if (!signInModal) return;
+    showAuthStep(initialStep);
+    signInModal.hidden = false;
+    signInModal.style.display = "flex";
+    if (initialStep === "email" && signInEmail) signInEmail.focus();
   }
 
   function closeModal() {
-    if (signInModal) {
-      signInModal.hidden = true;
-      signInModal.style.display = "none";
-    }
+    if (!signInModal) return;
+    signInModal.hidden = true;
+    signInModal.style.display = "none";
   }
 
-  function applyProUI(user) {
+  function showAuthError(msg, isHtml = false) {
+    if (!signInError) return;
+    if (isHtml) signInError.innerHTML = msg;
+    else signInError.textContent = msg;
+    signInError.hidden = false;
+  }
+
+  function formatScanMeta(data) {
+    const acc = data.account || {};
+    const hist = data.recent_history && data.recent_history[0];
+    if (hist) {
+      const dt = new Date(hist.created_at).toLocaleString();
+      return `Last scan ${dt} · ${hist.critical_hits} critical (${hist.kev_hits} KEV)`;
+    }
+    if (acc.last_monitored_at) {
+      return `Last scan ${new Date(acc.last_monitored_at).toLocaleString()}`;
+    }
+    return "Scheduled daily at 06:30 UTC";
+  }
+
+  function applyProUI(data) {
+    currentProUser = data;
+    localStorage.setItem("patchproof_pro_user", JSON.stringify(data));
+
     if (navGuest) {
       navGuest.hidden = true;
       navGuest.style.display = "none";
@@ -573,7 +608,9 @@
       navUser.hidden = false;
       navUser.style.display = "flex";
     }
-    if (userEmailTag) userEmailTag.textContent = user.email;
+    if (userEmailTag && data.account) {
+      userEmailTag.textContent = data.account.email;
+    }
     if (proDashboard) {
       proDashboard.hidden = false;
       proDashboard.style.display = "block";
@@ -582,17 +619,33 @@
       proCard.hidden = true;
       proCard.style.display = "none";
     }
-    closeModal();
-
-    if (proWebhookInput && user.account && user.account.webhook_url) {
-      proWebhookInput.value = user.account.webhook_url;
+    if (matrixGuestFooter) {
+      matrixGuestFooter.hidden = true;
+      matrixGuestFooter.style.display = "none";
     }
-    if (savedFleetCount && user.saved_assets) {
-      savedFleetCount.textContent = `${user.saved_assets.length} devices saved in database`;
+    if (matrixProFooter) {
+      matrixProFooter.hidden = false;
+      matrixProFooter.style.display = "flex";
+    }
+    if (footerProLink) {
+      footerProLink.hidden = true;
     }
 
-    if (fleetAssets.length === 0 && user.saved_assets && user.saved_assets.length > 0) {
-      fleetAssets = user.saved_assets.map((a) => ({
+    if (proCompanyInput && data.account) {
+      proCompanyInput.value = data.account.company_name || "";
+    }
+    if (proWebhookInput && data.account) {
+      proWebhookInput.value = data.account.webhook_url || "";
+    }
+    if (savedFleetCount && data.saved_assets) {
+      savedFleetCount.textContent = `${data.saved_assets.length} devices saved`;
+    }
+    if (lastScanMeta) {
+      lastScanMeta.textContent = formatScanMeta(data);
+    }
+
+    if (fleetAssets.length === 0 && data.saved_assets && data.saved_assets.length > 0) {
+      fleetAssets = data.saved_assets.map((a) => ({
         client: a.client_name || "Default Client",
         hostname: a.hostname,
         vendor: a.vendor,
@@ -603,7 +656,12 @@
         wan_admin_exposed: a.wan_admin_exposed,
       }));
       render();
+    } else if (fleetAssets.length > 0) {
+      render();
     }
+
+    funnelTrack("pro_active", { email: data.account && data.account.email });
+    closeModal();
   }
 
   function signOut() {
@@ -621,93 +679,255 @@
       proDashboard.hidden = true;
       proDashboard.style.display = "none";
     }
+    if (matrixGuestFooter) {
+      matrixGuestFooter.hidden = false;
+      matrixGuestFooter.style.display = "flex";
+    }
+    if (matrixProFooter) {
+      matrixProFooter.hidden = true;
+      matrixProFooter.style.display = "none";
+    }
+    if (footerProLink) {
+      footerProLink.hidden = false;
+    }
     if (proCard && fleetAssets.length) {
       proCard.hidden = false;
       proCard.style.display = "flex";
     }
   }
 
-  if (openSignInBtn) {
-    openSignInBtn.addEventListener("click", openModal);
-  }
-
+  if (openSignInBtn) openSignInBtn.addEventListener("click", () => openModal("email"));
+  if (closeSignInBtn) closeSignInBtn.addEventListener("click", closeModal);
   if (signInModal) {
     signInModal.addEventListener("click", (e) => {
       if (e.target === signInModal) closeModal();
     });
   }
+  if (signOutBtn) signOutBtn.addEventListener("click", signOut);
 
-  if (closeSignInBtn) {
-    closeSignInBtn.addEventListener("click", closeModal);
-  }
-
-  if (signInForm) {
-    signInForm.addEventListener("submit", async (e) => {
+  // Step 1: Check Email
+  if (authStepEmail) {
+    authStepEmail.addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = (signInEmail.value || "").trim().toLowerCase();
       if (!email) return;
 
-      const submitBtn = document.getElementById("signInSubmitBtn");
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Checking...";
+      const btn = document.getElementById("checkEmailBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Checking...";
       }
 
-      const ok = await verifyAndApplyProUser(email);
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Unlock Pro";
-      }
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_email", email }),
+        });
+        const data = await resp.json();
 
-      if (ok) {
-        closeModal();
-      } else {
-        if (signInError) {
-          signInError.innerHTML = 'This email isn’t enrolled in Pro yet. <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600; color: inherit;">Please subscribe to unlock &rarr;</a> (or check the email address used at checkout).';
-          signInError.hidden = false;
+        if (!resp.ok) {
+          showAuthError(data.error || "Unable to verify email.");
+        } else if (!data.active) {
+          showAuthError(
+            `This email isn't enrolled in Pro yet. <a href="${STRIPE_LINK_URL}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600;color:inherit;">Subscribe to unlock &rarr;</a> (or check for typos).`,
+            true
+          );
+        } else {
+          activeAuthEmail = email;
+          if (data.needs_password_setup) {
+            const disp = document.getElementById("setupEmailDisplay");
+            if (disp) disp.textContent = email;
+            showAuthStep("setup");
+            const pwEl = document.getElementById("setupPassword");
+            if (pwEl) pwEl.focus();
+          } else {
+            const disp = document.getElementById("loginEmailDisplay");
+            if (disp) disp.textContent = email;
+            showAuthStep("password");
+            const pwEl = document.getElementById("loginPassword");
+            if (pwEl) pwEl.focus();
+          }
         }
+      } catch (err) {
+        showAuthError("Network error checking subscription.");
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Continue";
       }
     });
   }
 
-  if (signOutBtn) {
-    signOutBtn.addEventListener("click", signOut);
-  }
-
-  if (saveWebhookBtn) {
-    saveWebhookBtn.addEventListener("click", async () => {
-      if (!currentProUser || !currentProUser.token) {
-        webhookStatusText.textContent = "Please sign in to update settings.";
-        webhookStatusText.style.color = "var(--red)";
+  // Step 2: Setup Password
+  if (authStepSetup) {
+    authStepSetup.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("setupPassword").value;
+      const pw2 = document.getElementById("setupPasswordConfirm").value;
+      if (pw !== pw2) {
+        showAuthError("Passwords do not match.");
         return;
       }
+
+      const btn = document.getElementById("setupPwBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Activating...";
+      }
+
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "setup_password", email: activeAuthEmail, password: pw }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.active) {
+          applyProUI(data);
+        } else {
+          showAuthError(data.error || "Unable to activate account.");
+        }
+      } catch (_) {
+        showAuthError("Network error activating account.");
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Activate Workspace";
+      }
+    });
+  }
+
+  // Step 3: Password Login
+  if (authStepPassword) {
+    authStepPassword.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("loginPassword").value;
+      const btn = document.getElementById("loginSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+      }
+
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "login", email: activeAuthEmail, password: pw }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.active) {
+          applyProUI(data);
+        } else {
+          showAuthError(data.error || "Invalid email or password.");
+        }
+      } catch (_) {
+        showAuthError("Network error signing in.");
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Sign in";
+      }
+    });
+  }
+
+  // Step 4: Billing-Verified Password Reset
+  if (authStepReset) {
+    authStepReset.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const verificationRef = (document.getElementById("resetVerifyRef").value || "").trim();
+      const newPassword = document.getElementById("resetNewPassword").value;
+      const btn = document.getElementById("resetSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+      }
+
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "reset_password",
+            email: activeAuthEmail,
+            verification_ref: verificationRef,
+            new_password: newPassword,
+          }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.active) {
+          applyProUI(data);
+        } else {
+          showAuthError(data.error || "Verification failed.");
+        }
+      } catch (_) {
+        showAuthError("Network error resetting password.");
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Reset Password & Sign In";
+      }
+    });
+  }
+
+  const backFromSetupBtn = document.getElementById("backFromSetupBtn");
+  if (backFromSetupBtn) backFromSetupBtn.addEventListener("click", () => showAuthStep("email"));
+  const backFromLoginBtn = document.getElementById("backFromLoginBtn");
+  if (backFromLoginBtn) backFromLoginBtn.addEventListener("click", () => showAuthStep("email"));
+  const openResetStepBtn = document.getElementById("openResetStepBtn");
+  if (openResetStepBtn) {
+    openResetStepBtn.addEventListener("click", () => {
+      const disp = document.getElementById("resetEmailDisplay");
+      if (disp) disp.textContent = activeAuthEmail;
+      showAuthStep("reset");
+    });
+  }
+  const backToLoginBtn = document.getElementById("backToLoginBtn");
+  if (backToLoginBtn) backToLoginBtn.addEventListener("click", () => showAuthStep("password"));
+
+  // Save Company Name & Webhook + Test Alert
+  if (saveWebhookBtn) {
+    saveWebhookBtn.addEventListener("click", async () => {
+      if (!currentProUser || !currentProUser.token) return;
       const hook = (proWebhookInput.value || "").trim();
+      const companyName = (proCompanyInput ? proCompanyInput.value : "").trim();
       saveWebhookBtn.disabled = true;
-      saveWebhookBtn.textContent = "Testing...";
+      saveWebhookBtn.textContent = "Saving...";
       webhookStatusText.textContent = "";
 
       try {
-        const resp = await fetch(SUPABASE_FN_URL, {
+        const resp = await fetch(PRO_AUTH_URL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${currentProUser.token}`,
           },
           body: JSON.stringify({
-            token: currentProUser.token,
+            action: "save_settings",
+            company_name: companyName,
             webhook_url: hook,
-            test_alert: true,
+            test_alert: Boolean(hook),
           }),
         });
         const data = await resp.json();
-        if (data.status === "ok") {
+        if (resp.ok && data.status === "ok") {
           currentProUser.account.webhook_url = hook;
+          currentProUser.account.company_name = companyName;
           localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-          const testMsg = data.webhook_test === "delivered" ? "✓ Test alert delivered to webhook!" : `Saved (${data.webhook_test})`;
-          webhookStatusText.textContent = `Webhook saved. ${testMsg}`;
+          render();
+          if (hook) {
+            const testMsg = data.webhook_test === "delivered" ? "Test alert delivered!" : `Webhook response: ${data.webhook_test}`;
+            webhookStatusText.textContent = `Settings saved. ${testMsg}`;
+          } else {
+            webhookStatusText.textContent = "Settings saved.";
+          }
           webhookStatusText.style.color = "var(--green)";
         } else {
-          webhookStatusText.textContent = data.error || "Failed to save webhook";
+          webhookStatusText.textContent = data.error || "Failed to save settings";
           webhookStatusText.style.color = "var(--red)";
         }
       } catch (err) {
@@ -720,42 +940,52 @@
     });
   }
 
+  // Save Scanned Fleet to Daily Monitoring
   if (syncFleetBtn) {
     syncFleetBtn.addEventListener("click", async () => {
-      if (!currentProUser || !currentProUser.token) {
-        syncFleetStatus.textContent = "Please sign in to save monitoring.";
-        syncFleetStatus.style.color = "var(--red)";
-        return;
-      }
+      if (!currentProUser || !currentProUser.token) return;
       if (!fleetAssets.length) {
-        syncFleetStatus.textContent = "Check or drop a fleet above first before saving.";
+        syncFleetStatus.textContent = "Add or drop a fleet below first before saving.";
         syncFleetStatus.style.color = "var(--amber)";
         return;
       }
 
+      const companyName = (proCompanyInput ? proCompanyInput.value : "").trim();
       syncFleetBtn.disabled = true;
-      syncFleetBtn.textContent = "Saving to database...";
+      syncFleetBtn.textContent = "Saving...";
       syncFleetStatus.textContent = "";
 
       try {
-        const resp = await fetch(SUPABASE_FN_URL, {
+        const resp = await fetch(PRO_AUTH_URL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${currentProUser.token}`,
           },
           body: JSON.stringify({
-            token: currentProUser.token,
+            action: "save_settings",
+            company_name: companyName,
             assets: fleetAssets,
           }),
         });
         const data = await resp.json();
-        if (data.status === "ok") {
-          currentProUser.saved_assets = fleetAssets;
+        if (resp.ok && data.status === "ok") {
+          currentProUser.account.company_name = companyName;
+          currentProUser.saved_assets = fleetAssets.map((a) => ({
+            client_name: a.client,
+            hostname: a.hostname,
+            vendor: a.vendor,
+            product: a.product,
+            model: a.model,
+            version: a.version,
+            ssl_vpn_enabled: a.ssl_vpn_enabled,
+            wan_admin_exposed: a.wan_admin_exposed,
+          }));
           localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-          savedFleetCount.textContent = `${data.saved_devices} devices saved in database`;
-          syncFleetStatus.textContent = `✓ Saved ${data.saved_devices} firewalls to daily monitoring! Next scan at 06:15 UTC.`;
+          savedFleetCount.textContent = `${data.saved_devices} devices saved`;
+          syncFleetStatus.textContent = `Saved ${data.saved_devices} firewalls. Automated monitoring runs daily at 06:30 UTC.`;
           syncFleetStatus.style.color = "var(--green)";
+          funnelTrack("pro_fleet_saved", { count: data.saved_devices });
         } else {
           syncFleetStatus.textContent = data.error || "Failed to sync fleet";
           syncFleetStatus.style.color = "var(--red)";
@@ -766,51 +996,163 @@
       }
 
       syncFleetBtn.disabled = false;
-      syncFleetBtn.textContent = "Save Scanned Fleet to Daily Monitoring";
+      syncFleetBtn.textContent = "Save Scanned Fleet";
     });
   }
 
-  // Restore Pro session or handle checkout redirect
-  try {
-    const rawStored = localStorage.getItem("patchproof_pro_user");
-    if (rawStored) {
-      const parsed = JSON.parse(rawStored);
-      if (parsed && parsed.token) {
-        currentProUser = parsed;
-        applyProUI(currentProUser);
-        // Verify token with server in background to ensure subscription is still active and unexpired
-        fetch(`${SUPABASE_FN_URL}?token=${encodeURIComponent(parsed.token)}`)
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (data && data.active) {
-              currentProUser = {
-                email: data.account.email,
-                token: data.token || parsed.token,
-                expires_at: data.expires_at,
-                account: data.account,
-                saved_assets: data.saved_assets || [],
-              };
-              localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-              applyProUI(currentProUser);
-            } else {
-              signOut();
-            }
-          })
-          .catch(() => {});
-      } else if (parsed && parsed.email) {
-        verifyAndApplyProUser(parsed.email);
-      }
-    }
+  // Trigger Cloud Monitoring Check On-Demand
+  if (runMonitorNowBtn) {
+    runMonitorNowBtn.addEventListener("click", async () => {
+      if (!currentProUser || !currentProUser.token) return;
+      runMonitorNowBtn.disabled = true;
+      runMonitorNowBtn.textContent = "Running check...";
+      syncFleetStatus.textContent = "";
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("subscribed") === "true") {
-      funnelTrack("checkout_returned");
-      if (subscribedBanner) subscribedBanner.hidden = false;
-      if (!currentProUser) {
-        openModal();
+      try {
+        const resp = await fetch(DAILY_MONITOR_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
+          body: JSON.stringify({}),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.status === "ok") {
+          if (data.total_devices === 0) {
+            syncFleetStatus.textContent = "Save a scanned fleet first before running a cloud check.";
+            syncFleetStatus.style.color = "var(--amber)";
+          } else {
+            const s = data.summary || {};
+            if (lastScanMeta) {
+              lastScanMeta.textContent = `Last scan ${new Date().toLocaleString()} · ${s.critical_hits || 0} critical (${s.kev_hits || 0} KEV)`;
+            }
+            const alertTxt = data.webhook_status ? ` · Webhook: ${data.webhook_status}` : "";
+            syncFleetStatus.textContent = `Cloud audit completed: ${data.total_devices} device(s), ${s.critical_hits || 0} critical (${s.kev_hits || 0} KEV)${alertTxt}.`;
+            syncFleetStatus.style.color = "var(--green)";
+          }
+        } else {
+          syncFleetStatus.textContent = data.error || "Failed to run cloud check";
+          syncFleetStatus.style.color = "var(--red)";
+        }
+      } catch (err) {
+        syncFleetStatus.textContent = `Error: ${err.message}`;
+        syncFleetStatus.style.color = "var(--red)";
       }
-    }
-  } catch (err) {}
+
+      runMonitorNowBtn.disabled = false;
+      runMonitorNowBtn.textContent = "Run Cloud Check Now";
+    });
+  }
+
+  // Stripe Customer Billing Portal
+  if (manageBillingBtn) {
+    manageBillingBtn.addEventListener("click", async () => {
+      if (!currentProUser || !currentProUser.token) return;
+      manageBillingBtn.disabled = true;
+      manageBillingBtn.textContent = "Opening portal...";
+
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
+          body: JSON.stringify({ action: "billing_portal" }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.url) {
+          window.open(data.url, "_blank", "noopener");
+        } else {
+          syncFleetStatus.textContent = data.error || "Unable to open Stripe portal right now.";
+          syncFleetStatus.style.color = "var(--amber)";
+        }
+      } catch (_) {
+        syncFleetStatus.textContent = "Network error opening Stripe billing portal.";
+        syncFleetStatus.style.color = "var(--red)";
+      }
+
+      manageBillingBtn.disabled = false;
+      manageBillingBtn.textContent = "Manage Billing";
+    });
+  }
+
+  // GDPR Account & Watchlist Data Deletion
+  if (deleteDataBtn) {
+    deleteDataBtn.addEventListener("click", async () => {
+      if (!currentProUser || !currentProUser.token) return;
+      if (!confirm("Erase your saved fleet watchlist, webhook URL, and audit history from PatchProof? (Manage Stripe billing separately before erasing if you want to cancel your subscription.)")) {
+        return;
+      }
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
+          body: JSON.stringify({ action: "delete_data" }),
+        });
+        if (resp.ok) {
+          signOut();
+          alert("Your watchlist, webhook URL, and audit history have been erased.");
+        }
+      } catch (_) {}
+    });
+  }
+
+  // Restore Pro Session or Handle Checkout Redirect
+  (async function initSession() {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const checkoutSessId = urlParams.get("session_id");
+
+      if (checkoutSessId) {
+        funnelTrack("checkout_returned", { has_session_id: true });
+        if (subscribedBanner) subscribedBanner.hidden = false;
+        try {
+          const resp = await fetch(PRO_AUTH_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify_checkout", session_id: checkoutSessId }),
+          });
+          const data = await resp.json();
+          if (resp.ok && data.active) {
+            applyProUI(data);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      const rawStored = localStorage.getItem("patchproof_pro_user");
+      if (rawStored) {
+        const parsed = JSON.parse(rawStored);
+        if (parsed && parsed.token) {
+          applyProUI(parsed);
+          fetch(PRO_AUTH_URL, {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${parsed.token}` },
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (data && data.active) {
+                applyProUI(data);
+              } else {
+                signOut();
+              }
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (urlParams.get("subscribed") === "true" && !currentProUser) {
+        funnelTrack("checkout_returned");
+        if (subscribedBanner) subscribedBanner.hidden = false;
+        openModal("email");
+      }
+    } catch (_) {}
+  })();
 
   // Legal Modals
   const legalModal = document.getElementById("legalModal");
@@ -845,13 +1187,13 @@
       openLegal(
         "Terms of Service",
         `<h4>1. Scope of Service</h4>
-        <p>PatchProof provides automated, deterministic vulnerability and compliance matching against official Fortinet CSAF, Cisco PSIRT, and CISA KEV feeds. PatchProof is provided as an advisory and audit utility.</p>
+        <p>PatchProof provides deterministic vulnerability and compliance matching against official Fortinet CSAF, Cisco PSIRT, and CISA KEV feeds. PatchProof is provided as an audit and monitoring utility.</p>
         <h4>2. Customer Responsibility</h4>
-        <p>Network security updates carry operational risk. Customers and MSPs remain solely responsible for validating firmware compatibility, backing up device configurations, and staging firmware upgrades in accordance with vendor release notes before applying updates to production equipment.</p>
+        <p>Firmware updates carry operational risk. Customers and MSPs remain solely responsible for verifying hardware compatibility, backing up device configurations, and validating vendor release notes prior to applying upgrades to production systems.</p>
         <h4>3. Limitation of Liability</h4>
-        <p>PatchProof is provided "as is" without warranty of any kind. Under no circumstances shall PatchProof be liable for network downtime, maintenance window overruns, or damages resulting from third-party vendor software defects.</p>
+        <p>PatchProof is provided "as is" without warranty of any kind. PatchProof shall not be liable for network downtime, maintenance window overruns, or damages resulting from vendor software defects.</p>
         <h4>4. Trademarks</h4>
-        <p>Fortinet, FortiOS, Cisco, ASA, and Firepower are trademarks of their respective owners. PatchProof is independent and not endorsed by Fortinet, Inc. or Cisco Systems, Inc.</p>`
+        <p>Fortinet, FortiOS, Cisco, ASA, and Firepower are registered trademarks of their respective owners. PatchProof is independent and not endorsed by Fortinet, Inc. or Cisco Systems, Inc.</p>`
       );
     });
   }
@@ -862,16 +1204,13 @@
       openLegal(
         "Privacy Policy & GDPR Compliance",
         `<h4>1. Local In-Browser Processing</h4>
-        <p>The core firewall audit tool operates entirely client-side. When you drag and drop a <code>.conf</code> backup or paste configuration text, all text parsing, password stripping, and vulnerability checks execute in your browser's local memory. Network configurations, IP addresses, and firewall hostnames are never uploaded or stored on our servers.</p>
+        <p>The free firewall audit executes 100% client-side in your browser. Firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed locally and never uploaded during free scans. Passwords and pre-shared keys are stripped before evaluation.</p>
         <h4>2. Data Stored for Pro Subscribers</h4>
-        <p>When you subscribe to PatchProof Pro, we store:
-        <br>&bull; Your checkout email address and Stripe Customer ID (for billing and authentication).
-        <br>&bull; Your alert webhook URL (Slack, Teams, or Discord).
-        <br>&bull; Monitored fleet device models and firmware versions that you explicitly choose to sync.</p>
-        <h4>3. Cookies and Tracking</h4>
-        <p>PatchProof does not use advertising, marketing, or cross-site tracking cookies. We utilize strictly necessary browser LocalStorage solely to persist your authenticated Pro session token across browser tabs.</p>
-        <h4>4. Data Deletion and GDPR Requests</h4>
-        <p>Under GDPR and CCPA, you have the right to inspect, export, or permanently erase your account data. To request immediate deletion of your MSP account and saved fleet monitoring records, contact <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a>.</p>`
+        <p>For paid Pro workspaces, we store your checkout email, PBKDF2 password hash, Stripe customer/subscription ID, MSP company name, alert webhook URL, and the device versions you explicitly save to daily monitoring.</p>
+        <h4>3. Cookies &amp; Storage</h4>
+        <p>PatchProof uses zero advertising or third-party tracking cookies. Browser localStorage is used strictly to preserve your authenticated Pro session token.</p>
+        <h4>4. Data Erasure (GDPR/CCPA)</h4>
+        <p>Authenticated Pro subscribers can erase their watchlist, webhook URL, and audit history instantly inside the Pro Workspace ("Erase account data"), or email <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a>.</p>`
       );
     });
   }
@@ -882,16 +1221,15 @@
       openLegal(
         "Terms of Sale & Refund Policy",
         `<h4>1. Subscription Pricing</h4>
-        <p>PatchProof Pro is billed at $49 USD per month recurring. Subscriptions grant unlimited firewall monitoring, daily 06:15 UTC PSIRT/KEV webhook alerts, and white-label printable cyber insurance PDF reports.</p>
+        <p>PatchProof Pro is billed at $49 USD per month recurring, covering unlimited client firewalls, daily 06:30 UTC PSIRT/KEV scans, Slack/Teams/Discord webhook alerts, and white-labeled PDF/CSV reports.</p>
         <h4>2. Cancellation</h4>
-        <p>You may cancel your subscription at any time with zero penalty. Cancellations take effect at the end of the current billing period, retaining full Pro access until your paid-through date.</p>
-        <h4>3. 14-Day Money-Back Guarantee</h4>
-        <p>If PatchProof Pro does not meet your MSP's workflow needs, email <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a> within 14 days of your initial purchase for a full refund—no questions asked.</p>`
+        <p>Cancel anytime via the Stripe Customer Portal ("Manage Billing" in your Pro Workspace). Access continues until the end of your current paid billing period.</p>
+        <h4>3. 14-Day Refund Policy</h4>
+        <p>If PatchProof Pro doesn't fit your workflow, email <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a> within 14 days of purchase for a full refund.</p>`
       );
     });
   }
 
-  // Attach tracking to purchase CTA links
   document.querySelectorAll('a[href*="buy.stripe.com"]').forEach((el) => {
     el.addEventListener("click", () => {
       funnelTrack("pro_checkout_clicked", { source: el.id || el.className });

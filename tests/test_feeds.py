@@ -1,6 +1,6 @@
 """Tests for CSAF and NVD feed parsing logic using realistic official payload shapes."""
 
-from patchproof.feeds import parse_fortinet_csaf, parse_nvd_cve_item
+from patchproof.feeds import compact_advisory_record, parse_fortinet_csaf, parse_nvd_cve_item
 from patchproof.versioning import version_matches_range
 
 
@@ -84,3 +84,27 @@ def test_parse_nvd_cve_clamps_unbounded_start_version():
     # Unbounded start 7.6.0 clamped so 7.7.15 doesn't false-positive
     assert version_matches_range("7.6.0", ftd["affected_ranges"][0]) is True
     assert version_matches_range("7.7.15", ftd["affected_ranges"][0]) is False
+
+
+def test_compact_advisory_record_merges_exact_versions_and_preserves_matching():
+    rec = {
+        "cve_id": "CVE-2026-20012",
+        "affected_ranges": [
+            {"product": "cisco_asa", "branch": "9.16", "exact_versions": ["9.16.1"], "raw_expr": "cpe:long1"},
+            {"product": "cisco_asa", "branch": "9.16", "exact_versions": ["9.16.2"], "raw_expr": "cpe:long2"},
+            {"product": "cisco_asa", "branch": "9.16", "exact_versions": ["9.16.2"], "raw_expr": "cpe:dup"},
+            {"product": "cisco_asa", "branch": "9.18", "max_excl": "9.18.4.96", "raw_expr": "cpe:bound"},
+            {"product": "cisco_asa", "branch": "9.18", "max_excl": "9.18.4.96", "raw_expr": "cpe:bound_dup"},
+        ],
+        "fixed_versions": [
+            {"product": "cisco_asa", "branch": "9.18", "version": "9.18.4.96"},
+            {"product": "cisco_asa", "branch": "9.18", "version": "9.18.4.96"},
+        ],
+    }
+    compacted = compact_advisory_record(rec)
+    assert len(compacted["affected_ranges"]) == 2
+    assert len(compacted["fixed_versions"]) == 1
+    assert all("raw_expr" not in r for r in compacted["affected_ranges"])
+    assert any(version_matches_range("9.16(2)", r) for r in compacted["affected_ranges"])
+    assert any(version_matches_range("9.18.4.50", r) for r in compacted["affected_ranges"])
+    assert not any(version_matches_range("9.18.4.96", r) for r in compacted["affected_ranges"])

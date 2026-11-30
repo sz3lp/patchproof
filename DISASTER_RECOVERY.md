@@ -27,18 +27,18 @@ This runbook defines exact operational steps to recover PatchProof services in t
 
 ---
 
-## 2. Supabase Edge Functions Failure (`pro-auth` or `stripe-webhook`)
+## 2. Supabase Edge Functions Failure (`pro-auth`, `stripe-webhook`, or `daily-monitor`)
 
 ### Symptom
-- Pro authentication returns HTTP 500 or Stripe webhook returns HTTP 500 / 400.
+- Pro authentication returns HTTP 500, Stripe webhook returns HTTP 500 / 400, or daily `06:30 UTC` fleet cron fails.
 
 ### Diagnostics
-1. Check live Edge Function logs in Supabase CLI or Console:
+1. Check live Edge Function logs in Supabase Console:
    - Supabase Project: `iwbrjogixccfpnjqicud`
    - URL: `https://supabase.com/dashboard/project/iwbrjogixccfpnjqicud/functions`
 2. Test endpoint health directly:
    ```bash
-   curl -s "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth?email=lukepreble@outlook.com"
+   curl -s -X POST -H "Content-Type: application/json" -d '{"action":"check_email","email":"lukepreble@outlook.com"}' "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth"
    ```
 
 ### Redeployment / Rollback
@@ -46,6 +46,7 @@ This runbook defines exact operational steps to recover PatchProof services in t
    ```bash
    supabase functions deploy pro-auth --no-verify-jwt
    supabase functions deploy stripe-webhook --no-verify-jwt
+   supabase functions deploy daily-monitor --no-verify-jwt
    ```
 2. Verify environment secrets:
    - `STRIPE_SECRET_KEY`

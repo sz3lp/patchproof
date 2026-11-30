@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
   <title>PatchProof — Deterministic Firewall Firmware &amp; KEV Audit</title>
   <meta name="description" content="Deterministic Fortinet &amp; Cisco firewall CVE, CISA KEV exploit audit, and safe-upgrade-path checker for MSPs. Runs 100% locally in your browser—passwords and PSKs are stripped before analysis." />
   <link rel="canonical" href="https://sz3lp.github.io/patchproof/" />
-  
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z' fill='%234F46E5'/%3E%3Cpath d='M8.5 12.2L10.8 14.5L15.8 9.5' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
   <!-- Open Graph / Social Media -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sz3lp.github.io/patchproof/" />
@@ -19,7 +21,7 @@
   <meta name="twitter:title" content="PatchProof — Firewall Firmware &amp; KEV Audit" />
   <meta name="twitter:description" content="Audit Fortinet &amp; Cisco firewalls against official CSAF &amp; CISA KEV feeds. Runs locally in your browser." />
 
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -28,7 +30,7 @@
       <div class="nav-brand">
         <div class="brand-logo" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
             <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
@@ -36,17 +38,17 @@
         <span class="brand-tag">Firewall Audit</span>
       </div>
       <div class="nav-right" id="navGuest">
-        <span class="catalog-badge" id="feedMeta">Catalog 2026-11-30 · 479 advisories (46 KEV) · Runs locally</span>
-        <button id="openSignInBtn" class="link-action nav-signin-btn" type="button">Sign in (Pro)</button>
+        <span class="catalog-badge" id="feedMeta">479 Advisories · 46 KEV · 2026-11-30</span>
+        <button id="openSignInBtn" class="link-action nav-signin-btn" type="button">Sign in</button>
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="nav-pro-btn" id="navBuyBtn">
-          Daily Monitoring ($49/mo)
+          Start Pro · $49/mo
         </a>
       </div>
       <div class="nav-right" id="navUser" hidden style="display: none;">
-        <span class="catalog-badge" id="feedMetaUser">Catalog 2026-11-30 · 479 advisories (46 KEV) · Runs locally</span>
+        <span class="catalog-badge" id="feedMetaUser">479 Advisories · 46 KEV · 2026-11-30</span>
         <div class="pro-user-pill">
           <span class="status-dot green-dot"></span>
-          <strong>Pro Active</strong>
+          <strong>Pro</strong>
           <span id="userEmailTag" class="user-email-tag"></span>
         </div>
         <button id="signOutBtn" class="link-action nav-signout-btn" type="button">Sign out</button>
@@ -57,8 +59,8 @@
   <div class="page">
     <div id="subscribedBanner" class="subscribed-banner no-print" hidden>
       <div class="subscribed-content">
-        <strong>✓ PatchProof Pro Active</strong>
-        <span>Thank you for subscribing! Save your fleet and webhook below to activate daily 06:15 UTC alerts.</span>
+        <strong>PatchProof Pro Activated</strong>
+        <span>Save your MSP name, alert webhook, and firewall fleet below to enable daily 06:30 UTC monitoring.</span>
       </div>
     </div>
 
@@ -66,31 +68,50 @@
     <section id="proDashboard" class="card pro-dashboard no-print" hidden style="display: none;">
       <div class="pro-dash-header">
         <div>
-          <div class="pro-badge">PRO MONITORING DASHBOARD</div>
+          <div class="pro-badge">PRO MONITORING WORKSPACE</div>
           <h2>Active Fleet Watchlist</h2>
-          <p class="pro-dash-sub">Automated PSIRT &amp; CISA KEV checks run daily at 06:15 UTC. We ping your webhook when new CVEs match your fleet.</p>
+          <p class="pro-dash-sub">Daily PSIRT &amp; CISA KEV evaluation runs at 06:30 UTC after official catalog sync. Alerts trigger only when newly published CVEs affect your devices.</p>
         </div>
-        <div class="pro-dash-status">
-          <span class="pill pill-mitigated">✓ Pro Monitoring Active</span>
+        <div class="pro-dash-actions-top">
+          <span class="pill pill-mitigated">Subscription Active</span>
+          <button id="manageBillingBtn" class="btn btn-secondary btn-sm" type="button">Manage Billing</button>
         </div>
       </div>
 
       <div class="pro-dash-grid">
-        <div class="pro-field-group">
-          <label for="proWebhookInput"><strong>Slack / Teams Webhook URL</strong></label>
-          <div class="webhook-input-row">
-            <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/... or Teams webhook" />
-            <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save &amp; Test Alert</button>
+        <div class="pro-dash-row">
+          <div class="pro-field-group">
+            <label for="proCompanyInput"><strong>MSP / Company Name</strong> <span class="field-opt">(white-labels PDF &amp; alerts)</span></label>
+            <input id="proCompanyInput" type="text" placeholder="e.g. Northstar Managed IT" maxlength="120" />
           </div>
-          <span id="webhookStatusText" class="webhook-status-hint"></span>
+          <div class="pro-field-group pro-field-grow">
+            <label for="proWebhookInput"><strong>Slack / Teams / Discord Webhook URL</strong></label>
+            <div class="webhook-input-row">
+              <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/..." />
+              <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save &amp; Test Alert</button>
+            </div>
+            <span id="webhookStatusText" class="webhook-status-hint"></span>
+          </div>
         </div>
 
         <div class="pro-fleet-sync-group">
-          <label><strong>Monitored Firewalls:</strong> <span id="savedFleetCount">0 devices saved in database</span></label>
-          <div class="fleet-sync-row">
-            <button id="syncFleetBtn" class="btn btn-primary btn-sm" type="button">Save Scanned Fleet to Daily Monitoring</button>
-            <span id="syncFleetStatus" class="fleet-status-hint"></span>
+          <div class="fleet-sync-meta">
+            <div>
+              <strong>Monitored Firewalls:</strong> <span id="savedFleetCount">0 devices saved</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span id="lastScanMeta" class="text-muted">No automated scan recorded yet</span>
+            </div>
+            <div class="fleet-sync-buttons">
+              <button id="runMonitorNowBtn" class="btn btn-secondary btn-sm" type="button">Run Cloud Check Now</button>
+              <button id="syncFleetBtn" class="btn btn-primary btn-sm" type="button">Save Scanned Fleet</button>
+            </div>
           </div>
+          <span id="syncFleetStatus" class="fleet-status-hint"></span>
+        </div>
+
+        <div class="pro-dash-footer">
+          <span class="text-muted" style="font-size: 12px;">Need to wipe your watchlist &amp; stored account settings under GDPR?</span>
+          <button id="deleteDataBtn" class="link-action danger-link" type="button">Erase account data</button>
         </div>
       </div>
     </section>
@@ -98,29 +119,30 @@
     <!-- Input Card -->
     <section class="card input-card no-print">
       <div class="input-card-header">
+        <div class="hero-eyebrow">FORTINET &amp; CISCO FIRMWARE AUDITOR</div>
         <h1>Identify active CISA KEV exploits across your client firewalls in seconds</h1>
         <p class="lead">
-          Built for MSPs and network engineers. Drop a Fortinet <code>.conf</code> backup, Cisco running-config, or Auvik/Domotz CSV to verify active zero-days, configuration exposure, and safe upgrade paths. <strong>Runs 100% locally in your browser—passwords and pre-shared keys are stripped before analysis.</strong>
+          Built for MSPs and network engineers. Drop a Fortinet <code>.conf</code> backup, Cisco running-config, or Auvik/Domotz CSV to check active zero-days, exposed services, and official safe upgrade paths. <strong>Runs 100% locally in your browser—passwords and PSKs are stripped before evaluation.</strong>
         </p>
       </div>
 
       <!-- Quick 1-line check -->
       <form id="quickAddForm" class="quick-row">
-        <select id="qaProduct" aria-label="Platform">
+        <select id="qaProduct" aria-label="Firewall platform">
           <option value="fortinet:fortios">FortiOS (FortiGate)</option>
           <option value="cisco:cisco_asa">Cisco ASA</option>
           <option value="cisco:cisco_ftd">Cisco FTD (Firepower)</option>
           <option value="cisco:cisco_ios_xe">Cisco IOS-XE</option>
         </select>
-        <input id="qaVersion" type="text" placeholder="Firmware version (e.g. 7.2.4)" required />
-        <input id="qaHost" type="text" placeholder="Label (optional)" />
+        <input id="qaVersion" type="text" placeholder="Firmware version (e.g. 7.2.4)" aria-label="Firmware version" required />
+        <input id="qaHost" type="text" placeholder="Client / Hostname (optional)" aria-label="Device label" />
         <button class="btn btn-primary" type="submit">Check Firmware</button>
       </form>
 
       <!-- Polished Drag/Drop or Paste Area -->
       <div class="drop-zone" id="dropArea">
         <div class="drop-prompt" id="dropPrompt">
-          <svg class="drop-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="drop-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
@@ -131,7 +153,7 @@
           </div>
           <label class="btn btn-secondary file-browse-label">
             Choose file
-            <input id="fileInput" type="file" accept=".conf,.cfg,.txt,.csv" hidden />
+            <input id="fileInput" type="file" accept=".conf,.cfg,.txt,.csv,.log" hidden />
           </label>
         </div>
 
@@ -139,14 +161,17 @@
           id="bulkInput"
           rows="3"
           spellcheck="false"
+          aria-label="Paste raw firewall config or CSV inventory"
           placeholder="Or paste raw configuration / CSV text directly..."
         ></textarea>
 
         <div class="drop-bar">
           <button id="checkBulkBtn" class="btn btn-primary btn-sm" type="button" hidden>Check pasted text</button>
           <div class="drop-links">
-            <button id="loadSampleBtn" class="btn btn-secondary btn-sm sample-cta-btn" type="button">⚡ Try 6-Device Sample Audit</button>
-            <span class="dot-sep" aria-hidden="true">·</span>
+            <button id="loadSampleBtn" class="btn btn-secondary btn-sm sample-cta-btn" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Try 6-Device Sample Audit
+            </button>
             <button id="clearBtn" class="link-action" type="button">Clear</button>
           </div>
         </div>
@@ -154,9 +179,18 @@
 
       <!-- Trust & Proof Badges -->
       <div class="proof-strip">
-        <span class="proof-item"><span class="proof-icon">🔒</span> <strong>100% In-Browser:</strong> Passwords &amp; IP configs never leave your machine</span>
-        <span class="proof-item"><span class="proof-icon">🛡️</span> <strong>Official Data:</strong> Fortinet CSAF, Cisco PSIRT, &amp; CISA KEV</span>
-        <span class="proof-item"><span class="proof-icon">📋</span> <strong>Cyber Insurance:</strong> Print-ready compliance audit PDF</span>
+        <span class="proof-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span><strong>100% In-Browser:</strong> Passwords &amp; configs never leave your device</span>
+        </span>
+        <span class="proof-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span><strong>Official Feeds:</strong> Fortinet CSAF, Cisco PSIRT &amp; CISA KEV</span>
+        </span>
+        <span class="proof-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span><strong>Audit Ready:</strong> Clean CSV export &amp; printable PDF report</span>
+        </span>
       </div>
 
       <!-- Optional collapsible sanitized config proof -->
@@ -168,7 +202,7 @@
 
     <!-- Print header -->
     <div class="print-only print-head">
-      <h1>Firewall Firmware &amp; CISA KEV Compliance Report</h1>
+      <h1 id="printTitle">Firewall Firmware &amp; CISA KEV Compliance Report</h1>
       <p id="printMeta"></p>
     </div>
 
@@ -205,27 +239,27 @@
       <div id="deviceCards" class="device-cards"></div>
     </section>
 
-    <!-- Pro Automation Card -->
+    <!-- Contextual Pro Automation Card (Shown after scan for non-Pro users) -->
     <section id="proCard" class="card pro-card no-print" hidden>
       <div class="pro-card-content">
-        <div class="pro-badge">PRO AUTOMATION</div>
-        <h3>Automate daily checks &amp; monthly insurance audits</h3>
+        <div class="pro-badge">DAILY AUTOMATED MONITORING</div>
+        <h3>Monitor these firewalls automatically every morning</h3>
         <p>
-          Stop re-running CSVs manually every time a zero-day drops. PatchProof Pro monitors your FortiOS &amp; Cisco fleet daily, pings your Slack/Teams webhook on newly published PSIRT/KEV advisories, and generates scheduled monthly cyber insurance PDFs for underwriters.
+          Stop manually re-uploading CSV exports whenever a critical advisory drops. PatchProof Pro watches your fleet against daily PSIRT/KEV feeds at 06:30 UTC, alerts your Slack or Teams webhook when new CVEs match, and white-labels compliance PDFs with your MSP name.
         </p>
         <ul class="pro-features">
-          <li>✓ Daily automated PSIRT + CISA KEV scans</li>
-          <li>✓ Instant Slack, Microsoft Teams, &amp; Discord alerts</li>
-          <li>✓ Branded monthly PDF cyber insurance audit reports</li>
-          <li>✓ Unlimited firewalls across all client accounts</li>
+          <li>✓ Daily 06:30 UTC PSIRT + CISA KEV checks</li>
+          <li>✓ Instant Slack, Teams &amp; Discord differential alerts</li>
+          <li>✓ White-labeled CSV &amp; Cyber Insurance PDF reports</li>
+          <li>✓ Unlimited devices across all client tenants</li>
         </ul>
       </div>
       <div class="pro-card-action">
         <div class="pro-price"><strong>$49</strong><span>/month</span></div>
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="btn btn-primary pro-buy-btn">
-          Activate Daily Monitoring ($49/mo) &rarr;
+          Start Pro · $49/mo &rarr;
         </a>
-        <span class="pro-subtext">Cancel anytime · Instant activation</span>
+        <span class="pro-subtext">Cancel anytime in Stripe Portal</span>
       </div>
     </section>
 
@@ -233,8 +267,8 @@
     <section id="featureMatrix" class="card feature-matrix-card no-print">
       <div class="matrix-header">
         <div class="pro-badge">EDITIONS &amp; PRICING</div>
-        <h3>Feature Comparison</h3>
-        <p class="matrix-sub">Compare the free client-side audit checker with automated Pro fleet monitoring.</p>
+        <h3>Free Audit vs. Pro Monitoring</h3>
+        <p class="matrix-sub">Run unlimited local scans free, or add automated daily alerts and cloud watchlist sync for $49/mo per MSP.</p>
       </div>
 
       <div class="matrix-table-wrap">
@@ -243,72 +277,70 @@
             <tr>
               <th class="matrix-col-feature">Capability</th>
               <th class="matrix-col-free">Free Audit</th>
-              <th class="matrix-col-pro">Pro Monitoring ($49/mo)</th>
+              <th class="matrix-col-pro">Pro · $49/mo</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>FortiOS, Cisco ASA, FTD &amp; IOS-XE CVE matching</td>
-              <td class="text-center">✓ Manual</td>
-              <td class="text-center pro-highlight">✓ Automated Daily</td>
+              <td class="text-center">On-demand</td>
+              <td class="text-center pro-highlight">Daily Automated</td>
             </tr>
             <tr>
-              <td>CISA KEV active exploit identification</td>
-              <td class="text-center">✓ Yes</td>
-              <td class="text-center pro-highlight">✓ Yes</td>
+              <td>CISA KEV &amp; official vendor CSAF version bounds</td>
+              <td class="text-center">Included</td>
+              <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
               <td>100% In-browser parsing (passwords stripped locally)</td>
-              <td class="text-center">✓ Yes</td>
-              <td class="text-center pro-highlight">✓ Yes</td>
+              <td class="text-center">Included</td>
+              <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
-              <td>Safe branch upgrade target guidance</td>
-              <td class="text-center">✓ Yes</td>
-              <td class="text-center pro-highlight">✓ Yes</td>
+              <td>Safe branch &amp; train upgrade guidance</td>
+              <td class="text-center">Included</td>
+              <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
-              <td>Clean CSV &amp; Cyber Insurance PDF print exports</td>
-              <td class="text-center">✓ Yes</td>
-              <td class="text-center pro-highlight">✓ Yes</td>
+              <td>Clean CSV export &amp; printable PDF compliance report</td>
+              <td class="text-center">Included</td>
+              <td class="text-center pro-highlight">White-labeled</td>
             </tr>
             <tr>
-              <td>Daily automated 06:15 UTC PSIRT &amp; KEV scans</td>
+              <td>Daily 06:30 UTC cloud monitoring &amp; audit history</td>
               <td class="text-center text-muted">—</td>
-              <td class="text-center pro-highlight">✓ Included</td>
+              <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
-              <td>Real-time Slack, Teams &amp; Discord webhook alerts</td>
+              <td>Slack, Teams &amp; Discord new-CVE webhook alerts</td>
               <td class="text-center text-muted">—</td>
-              <td class="text-center pro-highlight">✓ Instant pings</td>
+              <td class="text-center pro-highlight">Instant pings</td>
             </tr>
             <tr>
-              <td>Cloud fleet watchlist persistence (Supabase)</td>
+              <td>Cloud fleet watchlist sync across devices</td>
               <td class="text-center text-muted">—</td>
-              <td class="text-center pro-highlight">✓ Included</td>
+              <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
-              <td>Differential alerts (only notifies when new CVEs match)</td>
-              <td class="text-center text-muted">—</td>
-              <td class="text-center pro-highlight">✓ Included</td>
-            </tr>
-            <tr>
-              <td>Firewall device limits</td>
+              <td>Client &amp; firewall limits</td>
               <td class="text-center">Unlimited</td>
               <td class="text-center pro-highlight">Unlimited</td>
             </tr>
             <tr>
-              <td>Pricing</td>
-              <td class="text-center font-bold">Free ($0)</td>
-              <td class="text-center pro-highlight font-bold">$49 / month</td>
+              <td>Price</td>
+              <td class="text-center"><strong>$0</strong></td>
+              <td class="text-center pro-highlight"><strong>$49 / month</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="matrix-footer">
+      <div class="matrix-footer" id="matrixGuestFooter">
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
           Start Pro Monitoring ($49/mo) &rarr;
         </a>
+      </div>
+      <div class="matrix-footer" id="matrixProFooter" hidden style="display: none;">
+        <span class="pill pill-mitigated">Your Pro Monitoring plan is active</span>
       </div>
     </section>
 
@@ -316,45 +348,45 @@
     <section class="card faq-card no-print">
       <div class="faq-header">
         <h3>Frequently Asked Questions</h3>
-        <p class="faq-sub">Common questions from MSP security leads and network engineers.</p>
+        <p class="faq-sub">Security architecture, vendor support, and billing details.</p>
       </div>
 
       <div class="faq-list">
         <details class="faq-item" open>
           <summary>Does our client configuration or network data leave our browser?</summary>
           <p>
-            <strong>No.</strong> PatchProof executes 100% client-side in your browser via local JavaScript. Your firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed locally in memory and never uploaded to our servers. Any passwords, pre-shared keys (PSKs), and encrypted hashes are automatically stripped in your browser prior to CVE analysis.
+            <strong>No.</strong> PatchProof executes entirely client-side in your browser. Firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed in local memory and never transmitted to a server during free scans. Passwords, pre-shared keys (PSKs), and encrypted hashes are stripped automatically prior to matching.
           </p>
         </details>
 
         <details class="faq-item">
-          <summary>What firewall vendors and configuration formats can we upload?</summary>
+          <summary>What firewall vendors and configuration formats are supported?</summary>
           <p>
-            PatchProof natively parses:
+            PatchProof parses:
             <br />&bull; <strong>Fortinet FortiGate:</strong> <code>.conf</code> backup files (FortiOS 6.0 through 7.6).
             <br />&bull; <strong>Cisco Security:</strong> <code>running-config</code> backups for Cisco ASA, Cisco FTD (Firepower), and Cisco IOS-XE.
-            <br />&bull; <strong>Multi-Tenant Fleet Inventories:</strong> CSV exports from RMM/documentation tools like Auvik, Domotz, IT Glue, or Liongard.
+            <br />&bull; <strong>Multi-Tenant Fleet Inventories:</strong> Standard CSV exports from Auvik, Domotz, IT Glue, or Liongard.
           </p>
         </details>
 
         <details class="faq-item">
-          <summary>How does PatchProof differ from scanners like Nessus, Qualys, or Shodan?</summary>
+          <summary>How does PatchProof differ from Nessus, Qualys, or Shodan?</summary>
           <p>
-            Traditional vulnerability scanners require intrusive active network probes or local agent credentials, and frequently flag false positives based purely on banner versions. PatchProof inspects your actual device configuration to determine if vulnerable services (such as SSL-VPN or WAN management portals) are truly exposed or mitigated, and computes official vendor upgrade paths without breaking major version trains.
+            Traditional scanners rely on active WAN probing, agent credentials, or noisy banner checks. PatchProof evaluates vendor CSAF version boundaries offline and cross-checks your actual configuration flags (such as whether SSL-VPN or WAN management access is enabled) before flagging critical exposure, then computes valid upgrade targets on your current software train.
           </p>
         </details>
 
         <details class="faq-item">
-          <summary>What does the $49/mo Pro monitoring tier include?</summary>
+          <summary>What happens when we subscribe to PatchProof Pro ($49/mo)?</summary>
           <p>
-            Pro is designed for MSPs managing multi-tenant firewalls. Instead of manually re-running scans whenever a zero-day drops, you save your fleet inventory once. Our automated GitHub Actions engine syncs freshly published PSIRT and CISA KEV advisories daily at 06:15 UTC. If an advisory matches any firewall in your fleet, it pings your Slack, Microsoft Teams, or Discord webhook with device details and recommended patch targets.
+            After checkout, you unlock the Pro Workspace directly using your checkout email and set a password. Save your sanitized fleet versions and Slack, Teams, or Discord webhook once. Every day at 06:30 UTC (right after the 06:15 UTC feed sync), PatchProof evaluates your fleet and alerts your channel if new advisories affect any device.
           </p>
         </details>
 
         <details class="faq-item">
-          <summary>Can we cancel our subscription anytime?</summary>
+          <summary>Can we cancel anytime or delete our data?</summary>
           <p>
-            Yes. There are no annual lock-ins or per-device tier limits. You can cancel your subscription in one click at any time via your Stripe customer billing portal.
+            Yes. There are no annual contracts or per-firewall pricing tiers. You can manage your billing, cancel in one click via the Stripe Customer Portal inside your Pro Workspace, or permanently erase all stored fleet and account records anytime.
           </p>
         </details>
       </div>
@@ -366,13 +398,13 @@
         <div class="footer-brand">
           <strong>Patch<span class="brand-accent">Proof</span></strong>
           <p class="footer-desc">Deterministic Fortinet &amp; Cisco firewall CVE and CISA KEV compliance checker for MSPs.</p>
-          <span class="footer-cookie-note">🛡️ Zero advertising cookies. Strictly necessary local storage for Pro authentication only.</span>
+          <span class="footer-cookie-note">Zero advertising cookies. Strictly necessary local storage for Pro sessions only.</span>
         </div>
         <div class="footer-links">
           <div class="footer-col">
             <span class="footer-heading">Product</span>
-            <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener">Pro Monitoring ($49/mo)</a>
-            <a href="#proCard">Feature Matrix</a>
+            <a id="footerProLink" href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener">Pro Monitoring ($49/mo)</a>
+            <a href="#featureMatrix">Feature Matrix</a>
           </div>
           <div class="footer-col">
             <span class="footer-heading">Legal &amp; Compliance</span>
@@ -399,23 +431,56 @@
     </div>
   </div>
 
-  <!-- Sign In Modal -->
+  <!-- Multi-Step Secure Sign In / Onboarding Modal -->
   <div id="signInModal" class="modal-backdrop" hidden style="display: none;">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Sign in to PatchProof Pro</h3>
+        <h3 id="modalTitle">Sign in to PatchProof Pro</h3>
         <button id="closeSignInBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
       </div>
-      <p class="modal-sub">Enter the email you used at Stripe checkout to unlock your Pro fleet monitoring.</p>
-      <form id="signInForm">
-        <input id="signInEmail" type="email" placeholder="you@company.com" required />
-        <button class="btn btn-primary" type="submit" id="signInSubmitBtn">Unlock Pro</button>
+
+      <!-- Step 1: Email Lookup -->
+      <form id="authStepEmail" class="auth-step">
+        <p class="modal-sub">Enter the email address used at Stripe checkout to sign in or activate your Pro workspace.</p>
+        <input id="signInEmail" type="email" placeholder="you@company.com" autocomplete="email" required />
+        <button class="btn btn-primary" type="submit" id="checkEmailBtn">Continue</button>
       </form>
+
+      <!-- Step 2: First-Time Password Setup -->
+      <form id="authStepSetup" class="auth-step" hidden>
+        <div class="modal-success-note">Active Pro subscription verified for <strong id="setupEmailDisplay"></strong>.</div>
+        <p class="modal-sub">Create a password to secure your fleet watchlist and webhook URL.</p>
+        <input id="setupPassword" type="password" placeholder="Create password (8+ characters)" minlength="8" autocomplete="new-password" required />
+        <input id="setupPasswordConfirm" type="password" placeholder="Confirm password" minlength="8" autocomplete="new-password" required />
+        <button class="btn btn-primary" type="submit" id="setupPwBtn">Activate Workspace</button>
+        <button class="link-action modal-back-link" type="button" id="backFromSetupBtn">&larr; Use a different email</button>
+      </form>
+
+      <!-- Step 3: Password Login -->
+      <form id="authStepPassword" class="auth-step" hidden>
+        <p class="modal-sub">Signing in as <strong id="loginEmailDisplay"></strong></p>
+        <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+        <button class="btn btn-primary" type="submit" id="loginSubmitBtn">Sign in</button>
+        <div class="modal-footer-links">
+          <button class="link-action" type="button" id="backFromLoginBtn">&larr; Change email</button>
+          <button class="link-action" type="button" id="openResetStepBtn">Forgot password?</button>
+        </div>
+      </form>
+
+      <!-- Step 4: Stripe-Verified Password Reset -->
+      <form id="authStepReset" class="auth-step" hidden>
+        <p class="modal-sub">Verify billing ownership for <strong id="resetEmailDisplay"></strong> using your Stripe subscription ID (<code>sub_...</code>) or last 4 digits of your payment card.</p>
+        <input id="resetVerifyRef" type="text" placeholder="sub_... or last 4 digits of card" required />
+        <input id="resetNewPassword" type="password" placeholder="New password (8+ characters)" minlength="8" autocomplete="new-password" required />
+        <button class="btn btn-primary" type="submit" id="resetSubmitBtn">Reset Password &amp; Sign In</button>
+        <button class="link-action modal-back-link" type="button" id="backToLoginBtn">&larr; Back to sign in</button>
+      </form>
+
       <div id="signInError" class="modal-error" hidden></div>
     </div>
   </div>
 
-  <script src="vendor_core.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="vendor_core.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

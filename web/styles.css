@@ -65,14 +65,13 @@ code {
 }
 
 .nav-container {
-  max-width: 820px;
+  max-width: 940px;
   margin: 0 auto;
   padding: 12px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .nav-brand {
@@ -187,9 +186,9 @@ code {
    Page Layout & Common Cards
    ========================================================================== */
 .page {
-  max-width: 820px;
+  max-width: 940px;
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: 28px 20px 64px;
 }
 
 .card {
@@ -216,11 +215,22 @@ code {
   gap: 2px;
 }
 
-.input-card-header h1 {
-  margin: 0 0 6px;
-  font-size: 21px;
+.hero-eyebrow {
+  display: inline-block;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.input-card-header h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--text);
 }
 
@@ -891,29 +901,100 @@ textarea:focus {
   color: var(--text-secondary);
 }
 
+.pro-dash-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .pro-dash-grid {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.webhook-input-row,
-.fleet-sync-row {
+.pro-dash-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pro-field-group {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pro-field-grow {
+  flex: 1.5 1 320px;
+}
+
+.field-opt {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#proCompanyInput {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.webhook-input-row {
   display: flex;
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 6px;
 }
 
 .webhook-input-row input {
-  flex: 1 1 320px;
+  flex: 1 1 220px;
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   font-size: 13px;
   font-family: var(--mono);
+}
+
+.pro-fleet-sync-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.fleet-sync-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fleet-sync-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pro-dash-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.danger-link {
+  color: var(--red) !important;
+  font-size: 12px;
 }
 
 .webhook-status-hint,
@@ -992,18 +1073,47 @@ textarea:focus {
   line-height: 1.45;
 }
 
-#signInForm {
+.auth-step {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-#signInForm input {
+.auth-step input {
   height: 40px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
   font-size: 14px;
+  font-family: inherit;
+}
+
+.auth-step input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.modal-success-note {
+  background: var(--green-light);
+  border: 1px solid var(--green-border);
+  color: #14532D;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.modal-footer-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.modal-back-link {
+  align-self: flex-start;
+  margin-top: 4px;
 }
 
 .modal-error {
@@ -1035,7 +1145,12 @@ textarea:focus {
 .proof-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+}
+
+.proof-item svg {
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 .proof-item strong {
@@ -1044,6 +1159,9 @@ textarea:focus {
 }
 
 .sample-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   color: var(--primary);
@@ -1053,7 +1171,7 @@ textarea:focus {
 .sample-cta-btn:hover {
   background: var(--primary-light);
   border-color: var(--primary);
-  color: var(--primary-dark);
+  color: #3730A3;
 }
 
 /* Feature Matrix Comparison Table */
@@ -1101,7 +1219,7 @@ textarea:focus {
 
 .matrix-col-feature { width: 48%; }
 .matrix-col-free { width: 24%; text-align: center !important; }
-.matrix-col-pro { width: 28%; text-align: center !important; background: var(--primary-light); color: var(--primary-dark) !important; }
+.matrix-col-pro { width: 28%; text-align: center !important; background: var(--primary-light) !important; color: #3730A3 !important; }
 
 .matrix-table td {
   padding: 10px 14px;
@@ -1294,6 +1412,62 @@ textarea:focus {
   color: var(--text-secondary);
 }
 
+/* Mobile Responsive Adjustments */
+@media (max-width: 720px) {
+  .nav-container {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand-tag {
+    display: none;
+  }
+  .catalog-badge {
+    display: none;
+  }
+  .page {
+    padding: 16px 14px 48px;
+  }
+  .card {
+    padding: 18px 16px;
+  }
+  .input-card-header h1 {
+    font-size: 19px;
+  }
+  .quick-row select,
+  .quick-row input[type="text"],
+  .quick-row button {
+    flex: 1 1 100%;
+    height: 42px;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .drop-prompt {
+    justify-content: flex-start;
+  }
+  .file-browse-label {
+    width: 100%;
+    height: 40px;
+  }
+  .proof-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .results-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .results-actions {
+    width: 100%;
+  }
+  .results-actions button {
+    flex: 1;
+    height: 38px;
+  }
+}
+
 /* Print Styles */
 .print-only { display: none; }
 
@@ -1304,5 +1478,6 @@ textarea:focus {
   .page { max-width: 100%; padding: 0; }
   .print-head h1 { margin: 0 0 4px; font-size: 18px; }
   .print-head p { margin: 0 0 14px; font-size: 12px; color: #4B5563; }
-  .device-card { break-inside: avoid; border-color: #D1D5DB; margin-bottom: 12px; }
+  .device-card { break-inside: avoid; border-color: #D1D5DB; margin-bottom: 12px; box-shadow: none; }
+  .cve-item { break-inside: avoid; }
 }

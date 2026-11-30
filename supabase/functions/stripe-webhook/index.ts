@@ -55,31 +55,23 @@ Deno.serve(async (req: Request) => {
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const supabase = createClient(supabaseUrl, supabaseKey);
 
-  // Idempotency check: process each event exactly once
-  const { data: existingEvent, error: queryErr } = await supabase
-    .from("processed_webhook_events")
-    .select("event_id")
-    .eq("event_id", event.id)
-    .maybeSingle();
-
-  if (queryErr) {
-    console.error("Database error checking event idempotency:", queryErr);
-  }
-
-  if (existingEvent) {
-    console.log(`Event ${event.id} already processed. Skipping duplicate execution.`);
-    return new Response(JSON.stringify({ received: true, duplicate: true }), {
-      headers: { "Content-Type": "application/json" },
-      status: 200,
-    });
-  }
-
-  // Record event before side-effects to ensure idempotency
-  await supabase.from("processed_webhook_events").insert({
+  // Atomic idempotency claim via primary key insert
+  const { error: claimErr } = await supabase.from("processed_webhook_events").insert({
     event_id: event.id,
     event_type: event.type,
     processed_at: new Date().toISOString(),
   });
+
+  if (claimErr) {
+    if (claimErr.code === "23505") {
+      console.log(`Event ${event.id} already processed. Skipping duplicate execution.`);
+      return new Response(JSON.stringify({ received: true, duplicate: true }), {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+    console.error("Database error inserting event idempotency record:", claimErr);
+  }
 
   console.log(`Processing verified Stripe event: ${event.type} (${event.id})`);
 
@@ -98,17 +90,23 @@ Deno.serve(async (req: Request) => {
     }
 
     if (email) {
-      const sessionToken = generateSecureToken();
-      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30-day session
+      const { data: existing } = await supabase
+        .from("msp_accounts")
+        .select("id, company_name, session_token, token_expires_at")
+        .eq("email", email)
+        .maybeSingle();
+
+      const token = existing?.session_token || generateSecureToken();
+      const expiresAt = existing?.token_expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
       const { error: upsertErr } = await supabase.from("msp_accounts").upsert(
         {
           email,
-          company_name: companyName,
+          company_name: existing?.company_name || companyName,
           stripe_customer_id: customerId,
           stripe_subscription_id: subscriptionId,
           subscription_status: "active",
-          session_token: sessionToken,
+          session_token: token,
           token_expires_at: expiresAt,
           updated_at: new Date().toISOString(),
         },
@@ -129,7 +127,7 @@ Deno.serve(async (req: Request) => {
         .from("msp_accounts")
         .update({
           subscription_status: "canceled",
-          session_token: null, // Revoke session upon subscription deletion
+          session_token: null,
           updated_at: new Date().toISOString(),
         })
         .eq("stripe_customer_id", customerId);
@@ -138,7 +136,12 @@ Deno.serve(async (req: Request) => {
   } else if (event.type === "customer.subscription.updated") {
     const sub = event.data.object as any;
     const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
-    const status = sub.status === "active" ? "active" : sub.status === "past_due" ? "past_due" : "canceled";
+    const status =
+      sub.status === "active" || sub.status === "trialing"
+        ? "active"
+        : sub.status === "past_due"
+        ? "past_due"
+        : "canceled";
     if (customerId) {
       const updateData: any = {
         subscription_status: status,
@@ -147,11 +150,18 @@ Deno.serve(async (req: Request) => {
       if (status === "canceled") {
         updateData.session_token = null;
       }
+      await supabase.from("msp_accounts").update(updateData).eq("stripe_customer_id", customerId);
+      console.log(`Updated subscription status to ${status} for customer ${customerId}`);
+    }
+  } else if (event.type === "invoice.payment_failed") {
+    const inv = event.data.object as any;
+    const customerId = typeof inv.customer === "string" ? inv.customer : inv.customer?.id;
+    if (customerId) {
       await supabase
         .from("msp_accounts")
-        .update(updateData)
+        .update({ subscription_status: "past_due", updated_at: new Date().toISOString() })
         .eq("stripe_customer_id", customerId);
-      console.log(`Updated subscription status to ${status} for customer ${customerId}`);
+      console.log(`Marked account past_due for failed invoice on customer ${customerId}`);
     }
   }
 

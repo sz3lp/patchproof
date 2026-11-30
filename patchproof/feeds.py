@@ -413,6 +413,48 @@ def fetch_nvd_for_target_cpes(
     return collected
 
 
+def compact_advisory_record(rec: dict[str, Any]) -> dict[str, Any]:
+    """Strip unused raw CPE strings and merge per-branch exact_versions to keep browser payload small."""
+    merged_exact: dict[tuple[Optional[str], Optional[str]], list[str]] = {}
+    seen_bounds: set[str] = set()
+    new_ranges: list[dict[str, Any]] = []
+
+    for r in rec.get("affected_ranges") or []:
+        rc = {k: v for k, v in r.items() if k != "raw_expr" and v is not None}
+        exact_vers = rc.get("exact_versions") or []
+        has_bounds = any(rc.get(k) for k in ("min_incl", "min_excl", "max_incl", "max_excl", "all_on_branch"))
+        if exact_vers and not has_bounds:
+            key = (rc.get("product"), rc.get("branch"))
+            merged_exact.setdefault(key, []).extend(exact_vers)
+        else:
+            sig = json.dumps(rc, sort_keys=True)
+            if sig not in seen_bounds:
+                seen_bounds.add(sig)
+                new_ranges.append(rc)
+
+    for (prod, br), vers in merged_exact.items():
+        dedup = list(dict.fromkeys(vers))
+        item: dict[str, Any] = {"exact_versions": dedup}
+        if prod is not None:
+            item["product"] = prod
+        if br is not None:
+            item["branch"] = br
+        new_ranges.append(item)
+
+    seen_fix: set[str] = set()
+    new_fix: list[dict[str, Any]] = []
+    for f in rec.get("fixed_versions") or []:
+        sig = json.dumps(f, sort_keys=True)
+        if sig not in seen_fix:
+            seen_fix.add(sig)
+            new_fix.append(f)
+
+    out = dict(rec)
+    out["affected_ranges"] = new_ranges
+    out["fixed_versions"] = new_fix
+    return out
+
+
 def sync_all_advisories(
     output_path: Optional[Path] = None,
     min_year: int = 2022,
@@ -511,7 +553,7 @@ def sync_all_advisories(
             rec["kev_forensic_triage"] = False
 
     advisories_list = sorted(
-        merged.values(),
+        (compact_advisory_record(r) for r in merged.values()),
         key=lambda x: (
             1 if x["is_kev"] else 0,
             x["cvss_score"] or 0.0,
@@ -539,6 +581,6 @@ def sync_all_advisories(
 
     if output_path is not None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
+        output_path.write_text(json.dumps(bundle, separators=(",", ":")), encoding="utf-8")
 
     return bundle
