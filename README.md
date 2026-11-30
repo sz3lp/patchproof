@@ -12,3 +12,11 @@ python -m pytest -v
 node --test tests/test_js_engine.mjs
 python -m http.server 8765 -d web
 ```
+
+### Automated Feed Sync (GitHub Actions)
+A pre-configured daily sync workflow is in `workflows/sync-advisories.yml`. It runs daily at 06:15 UTC, queries FortiGuard CSAF, CISA KEV, and NVD 2.0 (using your repository secret `NVD_API_KEY`), and commits freshly published advisories into `web/data/advisories.json`.
+To activate it on GitHub:
+1. In your GitHub repository, click **Add file** -> **Create new file**.
+2. Name it `.github/workflows/sync-advisories.yml` and paste the contents of `workflows/sync-advisories.yml`.
+3. Commit the file. With your `NVD_API_KEY` already added in repository secrets, the daily updater will run automatically.
+
