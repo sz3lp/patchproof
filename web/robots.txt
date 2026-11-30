@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sz3lp.github.io/patchproof/sitemap.xml

@@ -4,7 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatchProof — Deterministic Firewall Firmware &amp; KEV Audit</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <meta name="description" content="Deterministic Fortinet &amp; Cisco firewall CVE, CISA KEV exploit audit, and safe-upgrade-path checker for MSPs. Runs 100% locally in your browser—passwords and PSKs are stripped before analysis." />
+  <link rel="canonical" href="https://sz3lp.github.io/patchproof/" />
+  
+  <!-- Open Graph / Social Media -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sz3lp.github.io/patchproof/" />
+  <meta property="og:title" content="PatchProof — Deterministic Firewall Firmware &amp; KEV Audit for MSPs" />
+  <meta property="og:description" content="Identify active CISA KEV exploits and safe upgrade paths across Fortinet and Cisco client fleets in seconds. 100% in-browser, zero server uploads." />
+  <meta property="og:site_name" content="PatchProof" />
+
+  <!-- Twitter Cards -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="PatchProof — Firewall Firmware &amp; KEV Audit" />
+  <meta name="twitter:description" content="Audit Fortinet &amp; Cisco firewalls against official CSAF &amp; CISA KEV feeds. Runs locally in your browser." />
+
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -261,6 +276,45 @@
         </details>
       </div>
     </section>
+
+    <!-- Professional Footer & Legal -->
+    <footer class="site-footer no-print">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <strong>Patch<span class="brand-accent">Proof</span></strong>
+          <p class="footer-desc">Deterministic Fortinet &amp; Cisco firewall CVE and CISA KEV compliance checker for MSPs.</p>
+          <span class="footer-cookie-note">🛡️ Zero advertising cookies. Strictly necessary local storage for Pro authentication only.</span>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <span class="footer-heading">Product</span>
+            <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener">Pro Monitoring ($49/mo)</a>
+            <a href="https://github.com/sz3lp/patchproof" target="_blank" rel="noopener">GitHub Repository</a>
+            <a href="#proCard">Feature Matrix</a>
+          </div>
+          <div class="footer-col">
+            <span class="footer-heading">Legal &amp; Compliance</span>
+            <button class="footer-link-btn" id="openTermsBtn" type="button">Terms of Service</button>
+            <button class="footer-link-btn" id="openPrivacyBtn" type="button">Privacy Policy (GDPR)</button>
+            <button class="footer-link-btn" id="openRefundBtn" type="button">Terms of Sale &amp; Refunds</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 PatchProof. All rights reserved. Fortinet&reg;, FortiOS&reg;, Cisco&reg;, ASA&reg;, and Firepower&reg; are registered trademarks of their respective holders. PatchProof is an independent audit tool not affiliated with or endorsed by Fortinet, Inc. or Cisco Systems, Inc.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Legal & Terms Modal -->
+  <div id="legalModal" class="modal-backdrop" hidden style="display: none;">
+    <div class="modal-card legal-modal-card">
+      <div class="modal-head">
+        <h3 id="legalModalTitle">Terms of Service</h3>
+        <button id="closeLegalBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="legalModalBody" class="legal-modal-body"></div>
+    </div>
   </div>
 
   <!-- Sign In Modal -->
@@ -279,7 +333,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="vendor_core.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

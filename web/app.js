@@ -727,6 +727,85 @@
     }
   } catch (err) {}
 
+  // Legal Modals
+  const legalModal = document.getElementById("legalModal");
+  const legalModalTitle = document.getElementById("legalModalTitle");
+  const legalModalBody = document.getElementById("legalModalBody");
+  const closeLegalBtn = document.getElementById("closeLegalBtn");
+
+  function openLegal(title, html) {
+    if (!legalModal) return;
+    legalModalTitle.textContent = title;
+    legalModalBody.innerHTML = html;
+    legalModal.hidden = false;
+    legalModal.style.display = "flex";
+  }
+
+  function closeLegal() {
+    if (!legalModal) return;
+    legalModal.hidden = true;
+    legalModal.style.display = "none";
+  }
+
+  if (closeLegalBtn) closeLegalBtn.addEventListener("click", closeLegal);
+  if (legalModal) {
+    legalModal.addEventListener("click", (e) => {
+      if (e.target === legalModal) closeLegal();
+    });
+  }
+
+  const openTermsBtn = document.getElementById("openTermsBtn");
+  if (openTermsBtn) {
+    openTermsBtn.addEventListener("click", () => {
+      openLegal(
+        "Terms of Service",
+        `<h4>1. Scope of Service</h4>
+        <p>PatchProof provides automated, deterministic vulnerability and compliance matching against official Fortinet CSAF, Cisco PSIRT, and CISA KEV feeds. PatchProof is provided as an advisory and audit utility.</p>
+        <h4>2. Customer Responsibility</h4>
+        <p>Network security updates carry operational risk. Customers and MSPs remain solely responsible for validating firmware compatibility, backing up device configurations, and staging firmware upgrades in accordance with vendor release notes before applying updates to production equipment.</p>
+        <h4>3. Limitation of Liability</h4>
+        <p>PatchProof is provided "as is" without warranty of any kind. Under no circumstances shall PatchProof be liable for network downtime, maintenance window overruns, or damages resulting from third-party vendor software defects.</p>
+        <h4>4. Trademarks</h4>
+        <p>Fortinet, FortiOS, Cisco, ASA, and Firepower are trademarks of their respective owners. PatchProof is independent and not endorsed by Fortinet, Inc. or Cisco Systems, Inc.</p>`
+      );
+    });
+  }
+
+  const openPrivacyBtn = document.getElementById("openPrivacyBtn");
+  if (openPrivacyBtn) {
+    openPrivacyBtn.addEventListener("click", () => {
+      openLegal(
+        "Privacy Policy & GDPR Compliance",
+        `<h4>1. Local In-Browser Processing</h4>
+        <p>The core firewall audit tool operates entirely client-side. When you drag and drop a <code>.conf</code> backup or paste configuration text, all text parsing, password stripping, and vulnerability checks execute in your browser's local memory. Network configurations, IP addresses, and firewall hostnames are never uploaded or stored on our servers.</p>
+        <h4>2. Data Stored for Pro Subscribers</h4>
+        <p>When you subscribe to PatchProof Pro, we store:
+        <br>&bull; Your checkout email address and Stripe Customer ID (for billing and authentication).
+        <br>&bull; Your alert webhook URL (Slack, Teams, or Discord).
+        <br>&bull; Monitored fleet device models and firmware versions that you explicitly choose to sync.</p>
+        <h4>3. Cookies and Tracking</h4>
+        <p>PatchProof does not use advertising, marketing, or cross-site tracking cookies. We utilize strictly necessary browser LocalStorage solely to persist your authenticated Pro session token across browser tabs.</p>
+        <h4>4. Data Deletion and GDPR Requests</h4>
+        <p>Under GDPR and CCPA, you have the right to inspect, export, or permanently erase your account data. To request immediate deletion of your MSP account and saved fleet monitoring records, contact <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a>.</p>`
+      );
+    });
+  }
+
+  const openRefundBtn = document.getElementById("openRefundBtn");
+  if (openRefundBtn) {
+    openRefundBtn.addEventListener("click", () => {
+      openLegal(
+        "Terms of Sale & Refund Policy",
+        `<h4>1. Subscription Pricing</h4>
+        <p>PatchProof Pro is billed at $49 USD per month recurring. Subscriptions grant unlimited firewall monitoring, daily 06:15 UTC PSIRT/KEV webhook alerts, and white-label printable cyber insurance PDF reports.</p>
+        <h4>2. Cancellation</h4>
+        <p>You may cancel your subscription at any time with zero penalty. Cancellations take effect at the end of the current billing period, retaining full Pro access until your paid-through date.</p>
+        <h4>3. 14-Day Money-Back Guarantee</h4>
+        <p>If PatchProof Pro does not meet your MSP's workflow needs, email <a href="mailto:lukepreble@outlook.com">lukepreble@outlook.com</a> within 14 days of your initial purchase for a full refund—no questions asked.</p>`
+      );
+    });
+  }
+
   // Attach tracking to purchase CTA links
   document.querySelectorAll('a[href*="buy.stripe.com"]').forEach((el) => {
     el.addEventListener("click", () => {
