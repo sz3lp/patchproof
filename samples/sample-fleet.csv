@@ -1,0 +1,7 @@
+client,hostname,vendor,model,version,ssl_vpn,wan_admin
+Northstar Legal,FW-NS-60F,Fortinet,FortiGate-60F,7.2.4,true,false
+Harbor Dental,FW-HD-100F,Fortinet,FortiGate-100F,7.4.3,false,true
+Apex Logistics,FW-APEX-40F,Fortinet,FortiGate-40F,7.0.12,true,false
+Summit Ortho,FW-SUM-80F,Fortinet,FortiGate-80F,7.6.8,false,false
+Redwood CPA,ASA-RW-5516,Cisco,ASA 5516-X,9.16(4),true,false
+Metro Clinic,FTD-METRO-1120,Cisco,Firepower 1120,7.2.5,false,false

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PatchProof Audit - Cyber Insurance Firmware Compliance Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; margin: 32px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .meta { color: #475569; font-size: 12px; margin-bottom: 20px; }
+  .kpis { display: flex; gap: 16px; margin-bottom: 20px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; min-width: 120px; }
+  .kpi strong { display: block; font-size: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; }
+  .badge { padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+  .badge-critical { background: #fee2e2; color: #991b1b; }
+  .badge-high { background: #ffedd5; color: #9a3412; }
+  .badge-medium { background: #fef9c3; color: #854d0e; }
+  .badge-pass { background: #dcfce7; color: #166534; }
+</style>
+</head>
+<body>
+  <h1>PatchProof Audit — Edge Firewall Firmware &amp; KEV Audit</h1>
+  <div class="meta">
+    Generated: 2026-11-30T17:09:58Z |
+    Advisory Catalog Snapshot: 2026-11-30T17:09:44Z
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Devices Audited</span><strong>6</strong></div>
+    <div class="kpi"><span>Passing</span><strong>0</strong></div>
+    <div class="kpi"><span>Critical</span><strong>6</strong></div>
+    <div class="kpi"><span>CISA KEV Matches</span><strong>33</strong></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th><th>Device</th><th>Firmware</th><th>Status</th><th>KEVs</th><th>Matched Advisories</th><th>Target Safe Version</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Apex Logistics</td><td>FW-APEX-40F<br><small>FortiGate-40F</small></td><td><code>7.0.12</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>9</td><td><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-23113">CVE-2024-23113</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-24-015">CVE-2024-21762</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-060">CVE-2026-24858</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-24-535">CVE-2024-55591</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-647">CVE-2025-59718</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-24-535">CVE-2025-24472</a> (KEV)</td><td><code>7.2.14</code></td></tr><tr><td>Northstar Legal</td><td>FW-NS-60F<br><small>FortiGate-60F</small></td><td><code>7.2.4</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>8</td><td><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-27997">CVE-2023-27997</a> (KEV), <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-23113">CVE-2024-23113</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-24-015">CVE-2024-21762</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-060">CVE-2026-24858</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-647">CVE-2025-59718</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-084">CVE-2025-25249</a> (KEV)</td><td><code>7.4.13</code></td></tr><tr><td>Redwood CPA</td><td>ASA-RW-5516<br><small>ASA 5516-X</small></td><td><code>9.16(4)</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>8</td><td><a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-tunnel-dos-s6mgkb75">CVE-2026-76418</a> (KEV), <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF">CVE-2026-20349</a> (KEV), <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-ravpn-auth-8LyfCkeC">CVE-2023-20269</a> (KEV), <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-z5xP8EUB">CVE-2025-20333</a> (KEV), <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-websrvs-dos-X8gNucD2">CVE-2024-20353</a> (KEV), <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-YROOTUW">CVE-2025-20362</a> (KEV)</td><td><code>9.16.4.104</code></td></tr><tr><td>Harbor Dental</td><td>FW-HD-100F<br><small>FortiGate-100F</small></td><td><code>7.4.3</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>5</td><td><a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-934">CVE-2025-68686</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-060">CVE-2026-24858</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-647">CVE-2025-59718</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-25-084">CVE-2025-25249</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-122">CVE-2025-61624</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-24-046">CVE-2024-26013</a></td><td><code>7.4.13</code></td></tr><tr><td>Metro Clinic</td><td>FTD-METRO-1120<br><small>Firepower 1120</small></td><td><code>7.2.5</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>2</td><td><a href="https://nvd.nist.gov/vuln/detail/CVE-2016-6366">CVE-2016-6366</a> (KEV), <a href="https://nvd.nist.gov/vuln/detail/CVE-2016-6367">CVE-2016-6367</a> (KEV)</td><td><code>Up to date</code></td></tr><tr><td>Summit Ortho</td><td>FW-SUM-80F<br><small>FortiGate-80F</small></td><td><code>7.6.5</code></td><td><span class='badge badge-critical'>CRITICAL</span></td><td>1</td><td><a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-060">CVE-2026-24858</a> (KEV), <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-268">CVE-2026-126254</a>, <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-267">CVE-2026-126253</a>, <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-273">CVE-2026-126259</a>, <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-150">CVE-2026-23573</a>, <a href="https://fortiguard.fortinet.com/psirt/FG-IR-26-195">CVE-2026-121530</a></td><td><code>7.6.8</code></td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

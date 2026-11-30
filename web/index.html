@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firmware &amp; KEV Check — Fortinet &amp; Cisco</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header no-print">
+      <div class="header-title">Firmware &amp; KEV Check</div>
+      <div class="header-meta" id="feedMeta">Loading advisory catalog...</div>
+    </header>
+
+    <!-- Single Clean Input Card -->
+    <section class="card input-card no-print">
+      <h1>Check a Fortinet or Cisco firewall</h1>
+      <p class="lead">
+        Enter a firmware version, upload an Auvik/Domotz CSV, or drop a <code>.conf</code> backup. Passwords and keys are stripped in your browser—nothing leaves your machine.
+      </p>
+
+      <!-- Quick 1-line check -->
+      <form id="quickAddForm" class="quick-row">
+        <select id="qaProduct" aria-label="Platform">
+          <option value="fortinet:fortios">FortiOS (FortiGate)</option>
+          <option value="cisco:cisco_asa">Cisco ASA</option>
+          <option value="cisco:cisco_ftd">Cisco FTD (Firepower)</option>
+          <option value="cisco:cisco_ios_xe">Cisco IOS-XE</option>
+        </select>
+        <input id="qaVersion" type="text" placeholder="Firmware version (e.g. 7.2.4)" required />
+        <input id="qaHost" type="text" placeholder="Label (optional)" />
+        <button class="btn btn-primary" type="submit">Check</button>
+      </form>
+
+      <!-- Drag/Drop or Paste .conf / CSV -->
+      <div class="drop-area" id="dropArea">
+        <textarea
+          id="bulkInput"
+          rows="4"
+          spellcheck="false"
+          placeholder="Or paste / drop a FortiGate .conf backup, Cisco running-config, or CSV export here..."
+        ></textarea>
+        <div class="drop-footer">
+          <div class="drop-actions">
+            <label class="link-action">
+              Choose file (.conf / .csv)
+              <input id="fileInput" type="file" accept=".conf,.cfg,.txt,.csv" hidden />
+            </label>
+            <button id="checkBulkBtn" class="btn btn-secondary" type="button" hidden>Check pasted text</button>
+          </div>
+          <div class="drop-links">
+            <button id="loadSampleBtn" class="link-action" type="button">Try sample fleet</button>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button id="clearBtn" class="link-action" type="button">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional collapsible sanitized config proof -->
+      <details id="sanitizedDrawer" class="sanitized-drawer" hidden>
+        <summary>Secrets stripped in browser (view sanitized config)</summary>
+        <pre id="sanitizedPreview"></pre>
+      </details>
+    </section>
+
+    <!-- Print header -->
+    <div class="print-only print-head">
+      <h1>Firewall Firmware &amp; CISA KEV Report</h1>
+      <p id="printMeta"></p>
+    </div>
+
+    <!-- Plain-English Results -->
+    <section id="resultsSection" class="results-section" hidden>
+      <div class="results-top no-print">
+        <div class="results-summary" id="resultsSummary"></div>
+        <div class="results-actions">
+          <button id="printBtn" class="link-action" type="button">Print / Save PDF</button>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button id="downloadWatchlistBtn" class="link-action" type="button">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="deviceCards" class="device-cards"></div>
+    </section>
+  </div>
+
+  <script src="vendor_core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
