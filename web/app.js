@@ -30,6 +30,17 @@
   const SUPABASE_FN_URL = "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth";
   let currentProUser = null;
 
+  function funnelTrack(step, payload = {}) {
+    try {
+      const eventDetail = { step, timestamp: new Date().toISOString(), ...payload };
+      window.dispatchEvent(new CustomEvent("patchproof:funnel", { detail: eventDetail }));
+      if (window.dataLayer && Array.isArray(window.dataLayer)) {
+        window.dataLayer.push({ event: "patchproof_" + step, ...payload });
+      }
+      console.log(`[PatchProof Funnel: ${step}]`, payload);
+    } catch (_) {}
+  }
+
   const navGuest = document.getElementById("navGuest");
   const navUser = document.getElementById("navUser");
   const userEmailTag = document.getElementById("userEmailTag");
@@ -176,6 +187,13 @@
     if (elKev) elKev.textContent = totalKevHits;
     if (elExposed) elExposed.textContent = exposedDevs;
     if (elAction) elAction.textContent = needUpdate;
+
+    funnelTrack("scan_completed", {
+      devices: s.total_devices,
+      action_needed: needUpdate,
+      kev_hits: totalKevHits,
+      exposed_devices: exposedDevs,
+    });
 
     if (needUpdate === 0) {
       resultsSummary.textContent = `All ${s.total_devices} checked ${s.total_devices === 1 ? "device is" : "devices are"} up to date`;
@@ -387,6 +405,7 @@
   document.getElementById("loadSampleBtn").addEventListener("click", () => {
     sanitizedDrawer.hidden = true;
     fleetAssets = Core.parseFleetCsv(SAMPLE_CSV);
+    funnelTrack("sample_loaded", { devices: fleetAssets.length });
     render();
   });
 
@@ -700,6 +719,7 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("subscribed") === "true") {
+      funnelTrack("checkout_returned");
       if (subscribedBanner) subscribedBanner.hidden = false;
       if (!currentProUser) {
         openModal();
@@ -707,5 +727,13 @@
     }
   } catch (err) {}
 
+  // Attach tracking to purchase CTA links
+  document.querySelectorAll('a[href*="buy.stripe.com"]').forEach((el) => {
+    el.addEventListener("click", () => {
+      funnelTrack("pro_checkout_clicked", { source: el.id || el.className });
+    });
+  });
+
+  funnelTrack("page_view");
   loadBundle();
 })();

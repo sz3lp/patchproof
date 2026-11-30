@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatchProof — Deterministic Firewall Firmware &amp; KEV Audit</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -83,9 +83,9 @@
     <!-- Input Card -->
     <section class="card input-card no-print">
       <div class="input-card-header">
-        <h1>Audit Fortinet &amp; Cisco firewalls</h1>
+        <h1>Identify active CISA KEV exploits across your client firewalls in seconds</h1>
         <p class="lead">
-          Check firmware versions against official CSAF, CISA KEV, and NVD feeds. Drop a <code>.conf</code> backup or Auvik/Domotz CSV—passwords and PSKs are stripped locally in your browser.
+          Built for MSPs and network engineers. Drop a Fortinet <code>.conf</code> backup, Cisco running-config, or Auvik/Domotz CSV to verify active zero-days, configuration exposure, and safe upgrade paths. <strong>Runs 100% locally in your browser—passwords and pre-shared keys are stripped before analysis.</strong>
         </p>
       </div>
 
@@ -99,7 +99,7 @@
         </select>
         <input id="qaVersion" type="text" placeholder="Firmware version (e.g. 7.2.4)" required />
         <input id="qaHost" type="text" placeholder="Label (optional)" />
-        <button class="btn btn-primary" type="submit">Check</button>
+        <button class="btn btn-primary" type="submit">Check Firmware</button>
       </form>
 
       <!-- Polished Drag/Drop or Paste Area -->
@@ -112,7 +112,7 @@
           </svg>
           <div class="drop-text-group">
             <span class="drop-main-text"><strong>Drop .conf backup or CSV export here</strong>, or browse</span>
-            <span class="drop-subtext">FortiGate .conf, Cisco running-config, Auvik or Domotz CSV</span>
+            <span class="drop-subtext">FortiGate .conf, Cisco running-config, Auvik or Domotz CSV (max 5 MB)</span>
           </div>
           <label class="btn btn-secondary file-browse-label">
             Choose file
@@ -130,11 +130,18 @@
         <div class="drop-bar">
           <button id="checkBulkBtn" class="btn btn-primary btn-sm" type="button" hidden>Check pasted text</button>
           <div class="drop-links">
-            <button id="loadSampleBtn" class="link-action" type="button">Try sample fleet (6 devices)</button>
+            <button id="loadSampleBtn" class="btn btn-secondary btn-sm sample-cta-btn" type="button">⚡ Try 6-Device Sample Audit</button>
             <span class="dot-sep" aria-hidden="true">·</span>
             <button id="clearBtn" class="link-action" type="button">Clear</button>
           </div>
         </div>
+      </div>
+
+      <!-- Trust & Proof Badges -->
+      <div class="proof-strip">
+        <span class="proof-item"><span class="proof-icon">🔒</span> <strong>100% In-Browser:</strong> Passwords &amp; IP configs never leave your machine</span>
+        <span class="proof-item"><span class="proof-icon">🛡️</span> <strong>Official Data:</strong> Fortinet CSAF, Cisco PSIRT, &amp; CISA KEV</span>
+        <span class="proof-item"><span class="proof-icon">📋</span> <strong>Cyber Insurance:</strong> Print-ready compliance audit PDF</span>
       </div>
 
       <!-- Optional collapsible sanitized config proof -->
@@ -201,9 +208,57 @@
       <div class="pro-card-action">
         <div class="pro-price"><strong>$49</strong><span>/month</span></div>
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="btn btn-primary pro-buy-btn">
-          Start Pro ($49/mo) &rarr;
+          Activate Daily Monitoring ($49/mo) &rarr;
         </a>
         <span class="pro-subtext">Cancel anytime · Instant activation</span>
+      </div>
+    </section>
+
+    <!-- Objection-Busting FAQ Section -->
+    <section class="card faq-card no-print">
+      <div class="faq-header">
+        <h3>Frequently Asked Questions</h3>
+        <p class="faq-sub">Common questions from MSP security leads and network engineers.</p>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Does our client configuration or network data leave our browser?</summary>
+          <p>
+            <strong>No.</strong> PatchProof executes 100% client-side in your browser via local JavaScript. Your firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed locally in memory and never uploaded to our servers. Any passwords, pre-shared keys (PSKs), and encrypted hashes are automatically stripped in your browser prior to CVE analysis.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>What firewall vendors and configuration formats can we upload?</summary>
+          <p>
+            PatchProof natively parses:
+            <br />&bull; <strong>Fortinet FortiGate:</strong> <code>.conf</code> backup files (FortiOS 6.0 through 7.6).
+            <br />&bull; <strong>Cisco Security:</strong> <code>running-config</code> backups for Cisco ASA, Cisco FTD (Firepower), and Cisco IOS-XE.
+            <br />&bull; <strong>Multi-Tenant Fleet Inventories:</strong> CSV exports from RMM/documentation tools like Auvik, Domotz, IT Glue, or Liongard.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>How does PatchProof differ from scanners like Nessus, Qualys, or Shodan?</summary>
+          <p>
+            Traditional vulnerability scanners require intrusive active network probes or local agent credentials, and frequently flag false positives based purely on banner versions. PatchProof inspects your actual device configuration to determine if vulnerable services (such as SSL-VPN or WAN management portals) are truly exposed or mitigated, and computes official vendor upgrade paths without breaking major version trains.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>What does the $49/mo Pro monitoring tier include?</summary>
+          <p>
+            Pro is designed for MSPs managing multi-tenant firewalls. Instead of manually re-running scans whenever a zero-day drops, you save your fleet inventory once. Our automated GitHub Actions engine syncs freshly published PSIRT and CISA KEV advisories daily at 06:15 UTC. If an advisory matches any firewall in your fleet, it pings your Slack, Microsoft Teams, or Discord webhook with device details and recommended patch targets.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Can we cancel our subscription anytime?</summary>
+          <p>
+            Yes. There are no annual lock-ins or per-device tier limits. You can cancel your subscription in one click at any time via your Stripe customer billing portal.
+          </p>
+        </details>
       </div>
     </section>
   </div>
@@ -224,7 +279,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="vendor_core.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
