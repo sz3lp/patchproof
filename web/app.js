@@ -111,7 +111,7 @@
       const dateStr = (bundle.generated_at || "").slice(0, 10) || "2026-11-30";
       const total = c.total_advisories || 479;
       const kev = c.kev_advisories || 46;
-      const label = `${total} Advisories · ${kev} KEV · ${dateStr}`;
+      const label = `${total} advisories / ${kev} KEV — ${dateStr}`;
       if (feedMetaEl) feedMetaEl.textContent = label;
       if (feedMetaUserEl) feedMetaUserEl.textContent = label;
       if (fleetAssets.length) render();
