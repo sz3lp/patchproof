@@ -1090,6 +1090,45 @@ textarea:focus {
   color: var(--primary-hover);
 }
 
+.oauth-connect-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oauth-connect-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.manual-webhook-drawer {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.manual-webhook-drawer summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 2px 4px;
+  border-radius: 5px;
+  display: inline-block;
+  transition: transform 90ms var(--ease-ui), color 150ms var(--ease-ui);
+}
+
+.manual-webhook-drawer summary:hover {
+  color: var(--primary);
+}
+
+.manual-webhook-drawer[open] summary {
+  margin-bottom: 8px;
+}
+
+.manual-webhook-drawer .channel-setup-hint {
+  margin-bottom: 8px;
+}
+
 .webhook-input-row {
   display: flex;
   gap: 8px;

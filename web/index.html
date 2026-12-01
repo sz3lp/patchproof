@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -96,15 +96,22 @@
               <button type="button" class="channel-tab" data-channel="discord">Discord</button>
               <button type="button" class="channel-tab" data-channel="teams">Microsoft Teams</button>
             </div>
-            <div id="channelSetupHint" class="channel-setup-hint">
-              <span id="channelGuideText">In Slack: create an Incoming Webhook for your alerts channel, then paste the URL below.</span>
-              <a id="channelDeepLink" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener" class="channel-deep-link">Open Slack Apps</a>
+            <div id="oauthConnectRow" class="oauth-connect-row">
+              <button id="oauthConnectBtn" class="btn btn-primary btn-sm" type="button">Connect Slack Automatically</button>
+              <span class="oauth-connect-note" id="oauthConnectNote">Pick a channel in one click — no URL copying needed.</span>
             </div>
-            <div class="webhook-input-row">
-              <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/..." />
-              <button id="pasteConnectWebhookBtn" class="btn btn-secondary btn-sm" type="button">Paste &amp; Connect</button>
-              <button id="saveWebhookBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Test</button>
-            </div>
+            <details id="manualWebhookDrawer" class="manual-webhook-drawer">
+              <summary id="manualWebhookSummary">Or paste webhook URL manually</summary>
+              <div id="channelSetupHint" class="channel-setup-hint">
+                <span id="channelGuideText">In Slack: create an Incoming Webhook for your alerts channel, then paste the URL below.</span>
+                <a id="channelDeepLink" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener" class="channel-deep-link">Open Slack Apps</a>
+              </div>
+              <div class="webhook-input-row">
+                <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/..." />
+                <button id="pasteConnectWebhookBtn" class="btn btn-secondary btn-sm" type="button">Paste &amp; Connect</button>
+                <button id="saveWebhookBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Test</button>
+              </div>
+            </details>
             <span id="webhookStatusText" class="webhook-status-hint"></span>
           </div>
         </div>
@@ -492,7 +499,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="vendor_core.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

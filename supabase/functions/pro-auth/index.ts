@@ -118,6 +118,80 @@ function isSafeWebhookUrl(raw: string): boolean {
   }
 }
 
+const APP_HOME_URL = "https://sz3lp.github.io/patchproof/";
+const PRO_AUTH_SELF_URL = "https://iwbrjogixccfpnjqicud.supabase.co/functions/v1/pro-auth";
+
+async function signOAuthState(secret: string, payload: Record<string, unknown>): Promise<string> {
+  const enc = new TextEncoder();
+  const data = btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  return `${data}.${toHex(sig)}`;
+}
+
+async function verifyOAuthState(secret: string, token: string): Promise<Record<string, any> | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [data, sigHex] = parts;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = toHex(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+  if (!constantTimeEqualHex(sigHex, expected)) return null;
+  try {
+    const b64 = data.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((data.length + 3) % 4);
+    const parsed = JSON.parse(atob(b64));
+    if (!parsed || typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function sendWelcomePing(hookUrl: string, companyName: string): Promise<string> {
+  const lowerHook = hookUrl.toLowerCase();
+  const label = companyName || "PatchProof Pro";
+  const bodyMsg = "Automated daily 06:30 UTC PSIRT & CISA KEV firewall alerts are active.";
+  let payload: Record<string, unknown>;
+
+  if (lowerHook.includes("discord.com/api/webhooks") || lowerHook.includes("discordapp.com/api/webhooks")) {
+    payload = { content: `**${label} — Connected**\n${bodyMsg}` };
+  } else if (lowerHook.includes("logic.azure.com") || lowerHook.includes("powerplatform.com") || lowerHook.includes("webhook.office.com")) {
+    payload = {
+      text: `**${label} — Connected**\n\n${bodyMsg}`,
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          contentUrl: null,
+          content: {
+            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [
+              { type: "TextBlock", text: `${label} — Connected`, weight: "Bolder", size: "Medium" },
+              { type: "TextBlock", text: bodyMsg, wrap: true },
+            ],
+          },
+        },
+      ],
+    };
+  } else {
+    payload = { text: `*${label} — Connected*\n${bodyMsg}` };
+  }
+
+  try {
+    const hookResp = await fetch(hookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return hookResp.ok ? "delivered" : `HTTP ${hookResp.status}`;
+  } catch (e: any) {
+    console.error("Webhook test failed:", e.message);
+    return "failed to connect";
+  }
+}
+
 async function buildAccountPayload(supabase: any, account: any, sessionToken: string, expiresAt: string) {
   const { data: assets } = await supabase
     .from("fleet_assets")
@@ -136,6 +210,10 @@ async function buildAccountPayload(supabase: any, account: any, sessionToken: st
     token: sessionToken,
     expires_at: expiresAt,
     needs_password_setup: !account.password_hash,
+    oauth_providers: {
+      slack: Boolean(Deno.env.get("SLACK_CLIENT_ID") && Deno.env.get("SLACK_CLIENT_SECRET")),
+      discord: Boolean(Deno.env.get("DISCORD_CLIENT_ID") && Deno.env.get("DISCORD_CLIENT_SECRET")),
+    },
     account: {
       id: account.id,
       email: account.email,
@@ -167,8 +245,90 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader ? authHeader.replace(/^Bearer\s+/i, "").trim() : "";
 
-  // GET: Requires valid Bearer/query session token (zero email enumeration or unauthenticated leakage)
+  // GET: OAuth callback (Slack/Discord) OR authenticated session fetch
   if (req.method === "GET") {
+    const oauthCb = (url.searchParams.get("oauth_callback") || "").trim();
+    if (oauthCb === "slack" || oauthCb === "discord") {
+      const oauthErr = url.searchParams.get("error");
+      if (oauthErr) {
+        return Response.redirect(`${APP_HOME_URL}?oauth_error=${encodeURIComponent(oauthErr)}`, 302);
+      }
+      const code = (url.searchParams.get("code") || "").trim();
+      const stateStr = (url.searchParams.get("state") || "").trim();
+      const parsedState = await verifyOAuthState(supabaseKey, stateStr);
+      if (!code || !parsedState || parsedState.provider !== oauthCb || !parsedState.msp_id) {
+        return Response.redirect(`${APP_HOME_URL}?oauth_error=invalid_state`, 302);
+      }
+
+      const redirectUri = `${PRO_AUTH_SELF_URL}?oauth_callback=${oauthCb}`;
+      let webhookUrl = "";
+      let channelLabel = "";
+
+      try {
+        if (oauthCb === "slack") {
+          const cid = Deno.env.get("SLACK_CLIENT_ID") || "";
+          const csec = Deno.env.get("SLACK_CLIENT_SECRET") || "";
+          const resp = await fetch("https://slack.com/api/oauth.v2.access", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ client_id: cid, client_secret: csec, code, redirect_uri: redirectUri }),
+          });
+          const data = await resp.json();
+          if (!data.ok || !data.incoming_webhook?.url) {
+            throw new Error(data.error || "Slack did not return a webhook URL");
+          }
+          webhookUrl = data.incoming_webhook.url;
+          channelLabel = data.incoming_webhook.channel || "";
+        } else {
+          const cid = Deno.env.get("DISCORD_CLIENT_ID") || "";
+          const csec = Deno.env.get("DISCORD_CLIENT_SECRET") || "";
+          const resp = await fetch("https://discord.com/api/oauth2/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              client_id: cid,
+              client_secret: csec,
+              grant_type: "authorization_code",
+              code,
+              redirect_uri: redirectUri,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.webhook?.url) {
+            throw new Error(data.error_description || data.error || "Discord did not return a webhook URL");
+          }
+          webhookUrl = data.webhook.url;
+          channelLabel = data.webhook.name || "";
+        }
+
+        if (!isSafeWebhookUrl(webhookUrl)) {
+          throw new Error("Unsafe webhook URL returned");
+        }
+
+        const { data: acc } = await supabase
+          .from("msp_accounts")
+          .select("id, company_name")
+          .eq("id", parsedState.msp_id)
+          .maybeSingle();
+
+        if (!acc) {
+          throw new Error("Account not found");
+        }
+
+        await supabase
+          .from("msp_accounts")
+          .update({ webhook_url: webhookUrl, updated_at: new Date().toISOString() })
+          .eq("id", acc.id);
+
+        await sendWelcomePing(webhookUrl, acc.company_name || "");
+        const chParam = channelLabel ? `&channel=${encodeURIComponent(channelLabel)}` : "";
+        return Response.redirect(`${APP_HOME_URL}?oauth_connected=${oauthCb}${chParam}`, 302);
+      } catch (err: any) {
+        console.error(`OAuth callback error (${oauthCb}):`, err.message);
+        return Response.redirect(`${APP_HOME_URL}?oauth_error=${encodeURIComponent(err.message || "oauth_failed")}`, 302);
+      }
+    }
+
     const token = bearerToken || (url.searchParams.get("token") || "").trim();
     if (!token) {
       return jsonResp({ active: false, error: "Authentication token required." }, 401);
@@ -474,7 +634,38 @@ Deno.serve(async (req: Request) => {
       return jsonResp({ error: "Session expired. Please sign in again." }, 401);
     }
 
-    // 6a. Open Stripe Billing Portal
+    // 6a. Start OAuth 1-click connection for Slack / Discord
+    if (action === "oauth_start") {
+      const provider = String(body.provider || "").trim().toLowerCase();
+      if (provider !== "slack" && provider !== "discord") {
+        return jsonResp({ error: "Automatic OAuth is supported for Slack and Discord." }, 400);
+      }
+      const state = await signOAuthState(supabaseKey, {
+        msp_id: account.id,
+        provider,
+        exp: Date.now() + 10 * 60 * 1000,
+      });
+      const redirectUri = `${PRO_AUTH_SELF_URL}?oauth_callback=${provider}`;
+      if (provider === "slack") {
+        const cid = Deno.env.get("SLACK_CLIENT_ID") || "";
+        const csec = Deno.env.get("SLACK_CLIENT_SECRET") || "";
+        if (!cid || !csec) {
+          return jsonResp({ error: "Slack OAuth is not configured yet (set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET in Supabase secrets).", unconfigured: true }, 400);
+        }
+        const authUrl = `https://slack.com/oauth/v2/authorize?client_id=${encodeURIComponent(cid)}&scope=incoming-webhook&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`;
+        return jsonResp({ url: authUrl });
+      } else {
+        const cid = Deno.env.get("DISCORD_CLIENT_ID") || "";
+        const csec = Deno.env.get("DISCORD_CLIENT_SECRET") || "";
+        if (!cid || !csec) {
+          return jsonResp({ error: "Discord OAuth is not configured yet (set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in Supabase secrets).", unconfigured: true }, 400);
+        }
+        const authUrl = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(cid)}&response_type=code&scope=webhook.incoming&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`;
+        return jsonResp({ url: authUrl });
+      }
+    }
+
+    // 6b. Open Stripe Billing Portal
     if (action === "billing_portal") {
       if (!stripe || !account.stripe_customer_id) {
         return jsonResp({ error: "Customer billing portal is not available yet. Contact lukepreble@outlook.com to manage or cancel your subscription." }, 400);
@@ -558,49 +749,9 @@ Deno.serve(async (req: Request) => {
 
     let testResult = null;
     if (body.test_alert && body.webhook_url && isSafeWebhookUrl(String(body.webhook_url).trim())) {
-      try {
-        const hookUrl = String(body.webhook_url).trim();
-        const lowerHook = hookUrl.toLowerCase();
-        const label = body.company_name || account.company_name || "PatchProof Pro";
-        const bodyMsg = "Automated daily 06:30 UTC PSIRT & CISA KEV firewall alerts are active.";
-        let testPayload: Record<string, unknown>;
-
-        if (lowerHook.includes("discord.com/api/webhooks") || lowerHook.includes("discordapp.com/api/webhooks")) {
-          testPayload = { content: `**${label} — Connected**\n${bodyMsg}` };
-        } else if (lowerHook.includes("logic.azure.com") || lowerHook.includes("powerplatform.com") || lowerHook.includes("webhook.office.com")) {
-          testPayload = {
-            text: `**${label} — Connected**\n\n${bodyMsg}`,
-            type: "message",
-            attachments: [
-              {
-                contentType: "application/vnd.microsoft.card.adaptive",
-                contentUrl: null,
-                content: {
-                  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-                  type: "AdaptiveCard",
-                  version: "1.4",
-                  body: [
-                    { type: "TextBlock", text: `${label} — Connected`, weight: "Bolder", size: "Medium" },
-                    { type: "TextBlock", text: bodyMsg, wrap: true },
-                  ],
-                },
-              },
-            ],
-          };
-        } else {
-          testPayload = { text: `*${label} — Connected*\n${bodyMsg}` };
-        }
-
-        const hookResp = await fetch(hookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(testPayload),
-        });
-        testResult = hookResp.ok ? "delivered" : `HTTP ${hookResp.status}`;
-      } catch (e: any) {
-        console.error("Webhook test failed:", e.message);
-        testResult = "failed to connect";
-      }
+      const hookUrl = String(body.webhook_url).trim();
+      const label = body.company_name || account.company_name || "PatchProof Pro";
+      testResult = await sendWelcomePing(hookUrl, label);
     }
 
     return jsonResp({

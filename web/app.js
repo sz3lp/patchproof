@@ -48,6 +48,11 @@
   const channelConnBadge = document.getElementById("channelConnBadge");
   const channelGuideText = document.getElementById("channelGuideText");
   const channelDeepLink = document.getElementById("channelDeepLink");
+  const oauthConnectRow = document.getElementById("oauthConnectRow");
+  const oauthConnectBtn = document.getElementById("oauthConnectBtn");
+  const oauthConnectNote = document.getElementById("oauthConnectNote");
+  const manualWebhookDrawer = document.getElementById("manualWebhookDrawer");
+  const manualWebhookSummary = document.getElementById("manualWebhookSummary");
   const channelTabs = Array.from(document.querySelectorAll(".channel-tab"));
   const syncFleetBtn = document.getElementById("syncFleetBtn");
   const runMonitorNowBtn = document.getElementById("runMonitorNowBtn");
@@ -979,6 +984,18 @@
         channelDeepLink.hidden = true;
       }
     }
+
+    const supportsOAuth = activeChannel === "slack" || activeChannel === "discord";
+    if (oauthConnectRow) oauthConnectRow.hidden = !supportsOAuth;
+    if (oauthConnectBtn && supportsOAuth) {
+      oauthConnectBtn.textContent = `Connect ${g.label} Automatically`;
+    }
+    if (manualWebhookSummary) {
+      manualWebhookSummary.textContent = supportsOAuth ? "Or paste webhook URL manually" : "Enter Microsoft Teams Workflow URL";
+    }
+    if (manualWebhookDrawer) {
+      manualWebhookDrawer.open = !supportsOAuth;
+    }
   }
 
   function syncChannelUI(savedUrl) {
@@ -1000,6 +1017,44 @@
   channelTabs.forEach((btn) => {
     btn.addEventListener("click", () => applyChannelGuide(btn.dataset.channel));
   });
+
+  if (oauthConnectBtn) {
+    oauthConnectBtn.addEventListener("click", async () => {
+      if (!currentProUser || !currentProUser.token) return;
+      const provider = activeChannel === "discord" ? "discord" : "slack";
+      const prevLabel = oauthConnectBtn.textContent;
+      oauthConnectBtn.disabled = true;
+      oauthConnectBtn.textContent = "Redirecting...";
+      webhookStatusText.textContent = "";
+
+      try {
+        const resp = await fetch(PRO_AUTH_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentProUser.token}`,
+          },
+          body: JSON.stringify({ action: "oauth_start", provider }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.url) {
+          window.location.href = data.url;
+          return;
+        }
+        webhookStatusText.textContent = data.error || `Unable to start ${provider} connection.`;
+        webhookStatusText.style.color = data.unconfigured ? "var(--amber)" : "var(--red)";
+        if (data.unconfigured && manualWebhookDrawer) {
+          manualWebhookDrawer.open = true;
+        }
+      } catch (err) {
+        webhookStatusText.textContent = `Error: ${err.message}`;
+        webhookStatusText.style.color = "var(--red)";
+      }
+
+      oauthConnectBtn.disabled = false;
+      oauthConnectBtn.textContent = prevLabel;
+    });
+  }
 
   async function saveWebhookSettings(hookOverride) {
     if (!currentProUser || !currentProUser.token) return;
@@ -1312,10 +1367,28 @@
         }
       }
 
+      const oauthConnected = urlParams.get("oauth_connected");
+      const oauthChannel = urlParams.get("channel") || "";
+      const oauthError = urlParams.get("oauth_error");
+      if (oauthConnected || oauthError) {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, "", cleanUrl);
+      }
+
       if (urlParams.get("subscribed") === "true" && !currentProUser) {
         funnelTrack("checkout_returned");
         if (subscribedBanner) subscribedBanner.hidden = false;
         openModal("email");
+      }
+
+      if (oauthConnected && webhookStatusText) {
+        const name = oauthConnected === "discord" ? "Discord" : "Slack";
+        const chSuffix = oauthChannel ? ` (${oauthChannel})` : "";
+        webhookStatusText.textContent = `${name} connected automatically${chSuffix} — test alert delivered.`;
+        webhookStatusText.style.color = "var(--green)";
+      } else if (oauthError && webhookStatusText) {
+        webhookStatusText.textContent = `Automatic connection cancelled or failed: ${oauthError}`;
+        webhookStatusText.style.color = "var(--red)";
       }
     } catch (_) {}
   })();
