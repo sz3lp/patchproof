@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -87,10 +87,23 @@
             <input id="proCompanyInput" type="text" placeholder="e.g. Northstar Managed IT" maxlength="120" />
           </div>
           <div class="pro-field-group pro-field-grow">
-            <label for="proWebhookInput"><strong>Slack / Teams / Discord Webhook URL</strong></label>
+            <div class="channel-header-row">
+              <label for="proWebhookInput"><strong>Alert Channel</strong></label>
+              <span id="channelConnBadge" class="channel-conn-badge">Not connected</span>
+            </div>
+            <div class="channel-picker" role="group" aria-label="Alert platform">
+              <button type="button" class="channel-tab is-active" data-channel="slack">Slack</button>
+              <button type="button" class="channel-tab" data-channel="discord">Discord</button>
+              <button type="button" class="channel-tab" data-channel="teams">Microsoft Teams</button>
+            </div>
+            <div id="channelSetupHint" class="channel-setup-hint">
+              <span id="channelGuideText">In Slack: create an Incoming Webhook for your alerts channel, then paste the URL below.</span>
+              <a id="channelDeepLink" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener" class="channel-deep-link">Open Slack Apps</a>
+            </div>
             <div class="webhook-input-row">
               <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/..." />
-              <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save &amp; Test Alert</button>
+              <button id="pasteConnectWebhookBtn" class="btn btn-secondary btn-sm" type="button">Paste &amp; Connect</button>
+              <button id="saveWebhookBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Test</button>
             </div>
             <span id="webhookStatusText" class="webhook-status-hint"></span>
           </div>
@@ -375,7 +388,7 @@
           </p>
         </details>
 
-        <details class="faq-item">
+        <details class="faq-item" id="faqProSales">
           <summary>What happens when we subscribe to PatchProof Pro ($49/mo)?</summary>
           <p>
             After checkout, you unlock the Pro Workspace directly using your checkout email and set a password. Save your sanitized fleet versions and Slack, Teams, or Discord webhook once. Every day at 06:30 UTC (right after the 06:15 UTC feed sync), PatchProof evaluates your fleet and alerts your channel if new advisories affect any device.
@@ -400,10 +413,10 @@
           <span class="footer-cookie-note">Zero advertising cookies. Strictly necessary local storage for Pro sessions only.</span>
         </div>
         <div class="footer-links">
-          <div class="footer-col">
+          <div class="footer-col" id="footerProductCol">
             <span class="footer-heading">Product</span>
             <a id="footerProLink" href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener">Pro Monitoring ($49/mo)</a>
-            <a href="#featureMatrix">Feature Matrix</a>
+            <a id="footerMatrixLink" href="#featureMatrix">Feature Matrix</a>
           </div>
           <div class="footer-col">
             <span class="footer-heading">Legal &amp; Compliance</span>
@@ -479,7 +492,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="vendor_core.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

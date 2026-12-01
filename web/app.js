@@ -43,7 +43,12 @@
   const proCompanyInput = document.getElementById("proCompanyInput");
   const proWebhookInput = document.getElementById("proWebhookInput");
   const saveWebhookBtn = document.getElementById("saveWebhookBtn");
+  const pasteConnectWebhookBtn = document.getElementById("pasteConnectWebhookBtn");
   const webhookStatusText = document.getElementById("webhookStatusText");
+  const channelConnBadge = document.getElementById("channelConnBadge");
+  const channelGuideText = document.getElementById("channelGuideText");
+  const channelDeepLink = document.getElementById("channelDeepLink");
+  const channelTabs = Array.from(document.querySelectorAll(".channel-tab"));
   const syncFleetBtn = document.getElementById("syncFleetBtn");
   const runMonitorNowBtn = document.getElementById("runMonitorNowBtn");
   const syncFleetStatus = document.getElementById("syncFleetStatus");
@@ -51,9 +56,13 @@
   const lastScanMeta = document.getElementById("lastScanMeta");
   const manageBillingBtn = document.getElementById("manageBillingBtn");
   const deleteDataBtn = document.getElementById("deleteDataBtn");
+  const featureMatrix = document.getElementById("featureMatrix");
   const matrixGuestFooter = document.getElementById("matrixGuestFooter");
   const matrixProFooter = document.getElementById("matrixProFooter");
+  const footerProductCol = document.getElementById("footerProductCol");
   const footerProLink = document.getElementById("footerProLink");
+  const footerMatrixLink = document.getElementById("footerMatrixLink");
+  const faqProSales = document.getElementById("faqProSales");
 
   const signInModal = document.getElementById("signInModal");
   const modalTitle = document.getElementById("modalTitle");
@@ -619,16 +628,30 @@
       proCard.hidden = true;
       proCard.style.display = "none";
     }
+    if (featureMatrix) {
+      featureMatrix.hidden = true;
+      featureMatrix.style.display = "none";
+    }
     if (matrixGuestFooter) {
       matrixGuestFooter.hidden = true;
       matrixGuestFooter.style.display = "none";
     }
     if (matrixProFooter) {
-      matrixProFooter.hidden = false;
-      matrixProFooter.style.display = "flex";
+      matrixProFooter.hidden = true;
+      matrixProFooter.style.display = "none";
+    }
+    if (footerProductCol) {
+      footerProductCol.hidden = true;
+      footerProductCol.style.display = "none";
     }
     if (footerProLink) {
       footerProLink.hidden = true;
+    }
+    if (footerMatrixLink) {
+      footerMatrixLink.hidden = true;
+    }
+    if (faqProSales) {
+      faqProSales.hidden = true;
     }
 
     if (proCompanyInput && data.account) {
@@ -637,6 +660,7 @@
     if (proWebhookInput && data.account) {
       proWebhookInput.value = data.account.webhook_url || "";
     }
+    syncChannelUI(data.account && data.account.webhook_url ? data.account.webhook_url : "");
     if (savedFleetCount && data.saved_assets) {
       savedFleetCount.textContent = `${data.saved_assets.length} devices saved`;
     }
@@ -679,6 +703,10 @@
       proDashboard.hidden = true;
       proDashboard.style.display = "none";
     }
+    if (featureMatrix) {
+      featureMatrix.hidden = false;
+      featureMatrix.style.display = "block";
+    }
     if (matrixGuestFooter) {
       matrixGuestFooter.hidden = false;
       matrixGuestFooter.style.display = "flex";
@@ -687,8 +715,18 @@
       matrixProFooter.hidden = true;
       matrixProFooter.style.display = "none";
     }
+    if (footerProductCol) {
+      footerProductCol.hidden = false;
+      footerProductCol.style.display = "flex";
+    }
     if (footerProLink) {
       footerProLink.hidden = false;
+    }
+    if (footerMatrixLink) {
+      footerMatrixLink.hidden = false;
+    }
+    if (faqProSales) {
+      faqProSales.hidden = false;
     }
     if (proCard && fleetAssets.length) {
       proCard.hidden = false;
@@ -889,54 +927,182 @@
   const backToLoginBtn = document.getElementById("backToLoginBtn");
   if (backToLoginBtn) backToLoginBtn.addEventListener("click", () => showAuthStep("password"));
 
-  // Save Company Name & Webhook + Test Alert
-  if (saveWebhookBtn) {
-    saveWebhookBtn.addEventListener("click", async () => {
-      if (!currentProUser || !currentProUser.token) return;
-      const hook = (proWebhookInput.value || "").trim();
-      const companyName = (proCompanyInput ? proCompanyInput.value : "").trim();
+  const CHANNEL_GUIDES = {
+    slack: {
+      label: "Slack",
+      placeholder: "https://hooks.slack.com/services/...",
+      guide: "In Slack: create an Incoming Webhook for your alerts channel, then paste the URL below.",
+      deepUrl: "https://api.slack.com/apps?new_app=1",
+      deepLabel: "Open Slack Apps",
+    },
+    discord: {
+      label: "Discord",
+      placeholder: "https://discord.com/api/webhooks/...",
+      guide: "In Discord: Server Settings -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL.",
+      deepUrl: "",
+      deepLabel: "",
+    },
+    teams: {
+      label: "Microsoft Teams",
+      placeholder: "https://prod-xx.westus.logic.azure.com/...",
+      guide: "In Teams: Channel -> Workflows -> \"Post to a channel when a webhook request is received\" -> Copy URL.",
+      deepUrl: "https://make.powerautomate.com/",
+      deepLabel: "Open Teams Workflows",
+    },
+  };
+
+  let activeChannel = "slack";
+
+  function detectChannelFromUrl(url) {
+    const u = (url || "").trim().toLowerCase();
+    if (!u) return null;
+    if (u.includes("hooks.slack.com")) return "slack";
+    if (u.includes("discord.com/api/webhooks") || u.includes("discordapp.com/api/webhooks")) return "discord";
+    if (u.includes("logic.azure.com") || u.includes("powerplatform.com") || u.includes("webhook.office.com") || u.includes("office.com/webhook")) return "teams";
+    return null;
+  }
+
+  function applyChannelGuide(channelKey) {
+    activeChannel = CHANNEL_GUIDES[channelKey] ? channelKey : "slack";
+    const g = CHANNEL_GUIDES[activeChannel];
+    channelTabs.forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.channel === activeChannel);
+    });
+    if (proWebhookInput) proWebhookInput.placeholder = g.placeholder;
+    if (channelGuideText) channelGuideText.textContent = g.guide;
+    if (channelDeepLink) {
+      if (g.deepUrl) {
+        channelDeepLink.href = g.deepUrl;
+        channelDeepLink.textContent = g.deepLabel;
+        channelDeepLink.hidden = false;
+      } else {
+        channelDeepLink.hidden = true;
+      }
+    }
+  }
+
+  function syncChannelUI(savedUrl) {
+    const detected = detectChannelFromUrl(savedUrl);
+    if (detected) applyChannelGuide(detected);
+    else applyChannelGuide(activeChannel);
+
+    if (!channelConnBadge) return;
+    if (savedUrl && /^https:\/\//i.test(savedUrl.trim())) {
+      const name = detected ? CHANNEL_GUIDES[detected].label : "Webhook";
+      channelConnBadge.textContent = `Connected via ${name}`;
+      channelConnBadge.classList.add("is-connected");
+    } else {
+      channelConnBadge.textContent = "Not connected";
+      channelConnBadge.classList.remove("is-connected");
+    }
+  }
+
+  channelTabs.forEach((btn) => {
+    btn.addEventListener("click", () => applyChannelGuide(btn.dataset.channel));
+  });
+
+  async function saveWebhookSettings(hookOverride) {
+    if (!currentProUser || !currentProUser.token) return;
+    const hook = (typeof hookOverride === "string" ? hookOverride : (proWebhookInput.value || "")).trim();
+    if (typeof hookOverride === "string" && proWebhookInput) {
+      proWebhookInput.value = hook;
+    }
+    const detected = detectChannelFromUrl(hook);
+    if (detected) applyChannelGuide(detected);
+
+    const companyName = (proCompanyInput ? proCompanyInput.value : "").trim();
+    if (saveWebhookBtn) {
       saveWebhookBtn.disabled = true;
       saveWebhookBtn.textContent = "Saving...";
-      webhookStatusText.textContent = "";
+    }
+    if (pasteConnectWebhookBtn) pasteConnectWebhookBtn.disabled = true;
+    webhookStatusText.textContent = "";
 
-      try {
-        const resp = await fetch(PRO_AUTH_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${currentProUser.token}`,
-          },
-          body: JSON.stringify({
-            action: "save_settings",
-            company_name: companyName,
-            webhook_url: hook,
-            test_alert: Boolean(hook),
-          }),
-        });
-        const data = await resp.json();
-        if (resp.ok && data.status === "ok") {
-          currentProUser.account.webhook_url = hook;
-          currentProUser.account.company_name = companyName;
-          localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-          render();
-          if (hook) {
-            const testMsg = data.webhook_test === "delivered" ? "Test alert delivered!" : `Webhook response: ${data.webhook_test}`;
-            webhookStatusText.textContent = `Settings saved. ${testMsg}`;
-          } else {
-            webhookStatusText.textContent = "Settings saved.";
-          }
-          webhookStatusText.style.color = "var(--green)";
+    try {
+      const resp = await fetch(PRO_AUTH_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${currentProUser.token}`,
+        },
+        body: JSON.stringify({
+          action: "save_settings",
+          company_name: companyName,
+          webhook_url: hook,
+          test_alert: Boolean(hook),
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.status === "ok") {
+        currentProUser.account.webhook_url = hook;
+        currentProUser.account.company_name = companyName;
+        localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
+        syncChannelUI(hook);
+        render();
+        if (hook) {
+          const chName = detected ? CHANNEL_GUIDES[detected].label : "Webhook";
+          const testMsg = data.webhook_test === "delivered"
+            ? `${chName} connected — test alert delivered.`
+            : `${chName} saved (response: ${data.webhook_test}).`;
+          webhookStatusText.textContent = testMsg;
         } else {
-          webhookStatusText.textContent = data.error || "Failed to save settings";
-          webhookStatusText.style.color = "var(--red)";
+          webhookStatusText.textContent = "Settings saved.";
         }
-      } catch (err) {
-        webhookStatusText.textContent = `Error: ${err.message}`;
+        webhookStatusText.style.color = "var(--green)";
+      } else {
+        webhookStatusText.textContent = data.error || "Failed to save settings";
         webhookStatusText.style.color = "var(--red)";
       }
+    } catch (err) {
+      webhookStatusText.textContent = `Error: ${err.message}`;
+      webhookStatusText.style.color = "var(--red)";
+    }
 
+    if (saveWebhookBtn) {
       saveWebhookBtn.disabled = false;
-      saveWebhookBtn.textContent = "Save & Test Alert";
+      saveWebhookBtn.textContent = "Save & Test";
+    }
+    if (pasteConnectWebhookBtn) pasteConnectWebhookBtn.disabled = false;
+  }
+
+  // Save Company Name & Webhook + Test Alert
+  if (saveWebhookBtn) {
+    saveWebhookBtn.addEventListener("click", () => saveWebhookSettings());
+  }
+
+  // One-click Paste & Connect from clipboard
+  if (pasteConnectWebhookBtn) {
+    pasteConnectWebhookBtn.addEventListener("click", async () => {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        webhookStatusText.textContent = "Clipboard read unavailable — paste your webhook URL into the box.";
+        webhookStatusText.style.color = "var(--amber)";
+        if (proWebhookInput) proWebhookInput.focus();
+        return;
+      }
+      try {
+        const clip = (await navigator.clipboard.readText() || "").trim();
+        if (!/^https:\/\//i.test(clip)) {
+          webhookStatusText.textContent = "Clipboard does not contain a valid https:// webhook URL.";
+          webhookStatusText.style.color = "var(--amber)";
+          return;
+        }
+        await saveWebhookSettings(clip);
+      } catch (_) {
+        webhookStatusText.textContent = "Clipboard permission denied — paste directly into the URL box.";
+        webhookStatusText.style.color = "var(--amber)";
+        if (proWebhookInput) proWebhookInput.focus();
+      }
+    });
+  }
+
+  // Auto-detect & auto-connect immediately on pasting a recognized webhook URL
+  if (proWebhookInput) {
+    proWebhookInput.addEventListener("paste", (e) => {
+      const pasted = ((e.clipboardData && e.clipboardData.getData("text")) || "").trim();
+      const detected = detectChannelFromUrl(pasted);
+      if (detected) {
+        setTimeout(() => saveWebhookSettings(pasted), 20);
+      }
     });
   }
 

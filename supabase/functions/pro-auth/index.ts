@@ -559,12 +559,39 @@ Deno.serve(async (req: Request) => {
     let testResult = null;
     if (body.test_alert && body.webhook_url && isSafeWebhookUrl(String(body.webhook_url).trim())) {
       try {
+        const hookUrl = String(body.webhook_url).trim();
+        const lowerHook = hookUrl.toLowerCase();
         const label = body.company_name || account.company_name || "PatchProof Pro";
-        const testPayload = {
-          text: `*${label} Webhook Test*\nAutomated daily 06:15 UTC PSIRT & CISA KEV firewall alerts are active.`,
-          content: `*${label} Webhook Test*\nAutomated daily 06:15 UTC PSIRT & CISA KEV firewall alerts are active.`,
-        };
-        const hookResp = await fetch(String(body.webhook_url).trim(), {
+        const bodyMsg = "Automated daily 06:30 UTC PSIRT & CISA KEV firewall alerts are active.";
+        let testPayload: Record<string, unknown>;
+
+        if (lowerHook.includes("discord.com/api/webhooks") || lowerHook.includes("discordapp.com/api/webhooks")) {
+          testPayload = { content: `**${label} — Connected**\n${bodyMsg}` };
+        } else if (lowerHook.includes("logic.azure.com") || lowerHook.includes("powerplatform.com") || lowerHook.includes("webhook.office.com")) {
+          testPayload = {
+            text: `**${label} — Connected**\n\n${bodyMsg}`,
+            type: "message",
+            attachments: [
+              {
+                contentType: "application/vnd.microsoft.card.adaptive",
+                contentUrl: null,
+                content: {
+                  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                  type: "AdaptiveCard",
+                  version: "1.4",
+                  body: [
+                    { type: "TextBlock", text: `${label} — Connected`, weight: "Bolder", size: "Medium" },
+                    { type: "TextBlock", text: bodyMsg, wrap: true },
+                  ],
+                },
+              },
+            ],
+          };
+        } else {
+          testPayload = { text: `*${label} — Connected*\n${bodyMsg}` };
+        }
+
+        const hookResp = await fetch(hookUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(testPayload),

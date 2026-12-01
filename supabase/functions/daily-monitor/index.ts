@@ -284,19 +284,49 @@ function evaluateAccountFleet(assets: any[], advisories: any[], prevSnapshot: Re
   };
 }
 
-function buildWebhookPayload(alerts: any[], companyName: string) {
+function buildWebhookPayload(alerts: any[], companyName: string, hookUrl: string) {
   const brand = companyName ? `${companyName} — PatchProof` : "PatchProof Pro";
-  const lines = [`*${brand} Firewall Advisory Alert* (${alerts.length} device(s) newly affected)`];
+  const lowerHook = hookUrl.toLowerCase();
+  const isDiscord = lowerHook.includes("discord.com/api/webhooks") || lowerHook.includes("discordapp.com/api/webhooks");
+  const isTeams = lowerHook.includes("logic.azure.com") || lowerHook.includes("powerplatform.com") || lowerHook.includes("webhook.office.com");
+  const b = isDiscord || isTeams ? "**" : "*";
+
+  const lines = [`${b}${brand} Firewall Advisory Alert${b} (${alerts.length} device(s) newly affected)`];
   for (const a of alerts.slice(0, 15)) {
     const tags = a.fresh_matches
       .slice(0, 5)
       .map((m: any) => `${m.cve_id}${m.is_kev ? " [CISA KEV]" : ""}`)
       .join(", ");
     const tgt = a.target_version || "Check Upgrade Path";
-    lines.push(`- *${a.client} / ${a.hostname}* (${a.model || "Firewall"} \`${a.version}\`) -> Patch to \`${tgt}\`: ${tags}`);
+    lines.push(`- ${b}${a.client} / ${a.hostname}${b} (${a.model || "Firewall"} \`${a.version}\`) -> Patch to \`${tgt}\`: ${tags}`);
   }
   const text = lines.join("\n");
-  return { text, content: text };
+
+  if (isDiscord) {
+    return { content: text };
+  }
+  if (isTeams) {
+    return {
+      text,
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          contentUrl: null,
+          content: {
+            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [
+              { type: "TextBlock", text: `${brand} Firewall Advisory Alert (${alerts.length} device(s))`, weight: "Bolder", size: "Medium" },
+              { type: "TextBlock", text: lines.slice(1).join("\n\n"), wrap: true },
+            ],
+          },
+        },
+      ],
+    };
+  }
+  return { text };
 }
 
 Deno.serve(async (req: Request) => {
@@ -441,7 +471,7 @@ Deno.serve(async (req: Request) => {
 
     if (evalOut.newAlerts.length > 0 && acc.webhook_url && isSafeWebhookUrl(acc.webhook_url)) {
       try {
-        const payload = buildWebhookPayload(evalOut.newAlerts, acc.company_name || "");
+        const payload = buildWebhookPayload(evalOut.newAlerts, acc.company_name || "", acc.webhook_url);
         const hookResp = await fetch(acc.webhook_url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
