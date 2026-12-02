@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -92,12 +92,38 @@
               <span id="channelConnBadge" class="channel-conn-badge">Not connected</span>
             </div>
             <div class="channel-picker" role="group" aria-label="Alert platform">
-              <button type="button" class="channel-tab is-active" data-channel="slack">Slack</button>
-              <button type="button" class="channel-tab" data-channel="discord">Discord</button>
-              <button type="button" class="channel-tab" data-channel="teams">Microsoft Teams</button>
+              <button type="button" class="channel-tab is-active" data-channel="slack">
+                <svg width="14" height="14" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+                  <path d="M53.84 161.32C53.84 176.15 41.85 188.14 27.02 188.14C12.19 188.14 0.2 176.15 0.2 161.32C0.2 146.49 12.19 134.5 27.02 134.5H53.84V161.32ZM67.25 161.32C67.25 146.49 79.24 134.5 94.07 134.5C108.9 134.5 120.89 146.49 120.89 161.32V228.37C120.89 243.2 108.9 255.19 94.07 255.19C79.24 255.19 67.25 243.2 67.25 228.37V161.32Z" fill="#E01E5A"/>
+                  <path d="M94.07 53.64C79.24 53.64 67.25 41.65 67.25 26.82C67.25 11.99 79.24 0 94.07 0C108.9 0 120.89 11.99 120.89 26.82V53.64H94.07ZM94.07 67.25C108.9 67.25 120.89 79.24 120.89 94.07C120.89 108.9 108.9 120.89 94.07 120.89H26.82C11.99 120.89 0 108.9 0 94.07C0 79.24 11.99 67.25 26.82 67.25H94.07Z" fill="#36C5F0"/>
+                  <path d="M201.55 94.07C201.55 79.24 213.54 67.25 228.37 67.25C243.2 67.25 255.19 79.24 255.19 94.07C255.19 108.9 243.2 120.89 228.37 120.89H201.55V94.07ZM188.14 94.07C188.14 108.9 176.15 120.89 161.32 120.89C146.49 120.89 134.5 108.9 134.5 94.07V26.82C134.5 11.99 146.49 0 161.32 0C176.15 0 188.14 11.99 188.14 26.82V94.07Z" fill="#2EB67D"/>
+                  <path d="M161.32 201.55C176.15 201.55 188.14 213.54 188.14 228.37C188.14 243.2 176.15 255.19 161.32 255.19C146.49 255.19 134.5 243.2 134.5 228.37V201.55H161.32ZM161.32 188.14C146.49 188.14 134.5 176.15 134.5 161.32C134.5 146.49 146.49 134.5 161.32 134.5H228.57C243.4 134.5 255.39 146.49 255.39 161.32C255.39 176.15 243.4 188.14 228.57 188.14H161.32Z" fill="#ECB22E"/>
+                </svg>
+                <span>Slack</span>
+              </button>
+              <button type="button" class="channel-tab" data-channel="discord">
+                <svg width="16" height="13" viewBox="0 0 256 199" fill="none" aria-hidden="true">
+                  <path d="M216.86 16.6C200.29 8.84 182.57 3.21 164.04 0C161.77 4.11 159.11 9.65 157.28 14.05C137.58 11.09 118.07 11.09 98.74 14.05C96.91 9.65 94.19 4.11 91.9 0C73.35 3.21 55.61 8.86 39.04 16.64C5.62 67.15 -3.44 116.4 1.09 164.96C23.26 181.51 44.74 191.57 65.86 198.15C71.08 190.97 75.73 183.34 79.74 175.3C72.1 172.4 64.8 168.82 57.89 164.67C59.72 163.31 61.51 161.89 63.24 160.43C105.37 180.13 151.14 180.13 192.76 160.43C194.51 161.89 196.3 163.31 198.11 164.67C191.18 168.84 183.86 172.42 176.22 175.32C180.23 183.34 184.86 190.99 190.1 198.17C211.24 191.59 232.74 181.53 254.91 164.96C260.23 108.67 245.83 59.87 216.86 16.6ZM85.47 135.1C72.83 135.1 62.46 123.29 62.46 108.92C62.46 94.54 72.61 82.71 85.47 82.71C98.34 82.71 108.71 94.52 108.49 108.92C108.51 123.29 98.34 135.1 85.47 135.1ZM170.53 135.1C157.88 135.1 147.51 123.29 147.51 108.92C147.51 94.54 157.66 82.71 170.53 82.71C183.39 82.71 193.76 94.52 193.54 108.92C193.54 123.29 183.39 135.1 170.53 135.1Z" fill="#5865F2"/>
+                </svg>
+                <span>Discord</span>
+              </button>
+              <button type="button" class="channel-tab" data-channel="teams">
+                <svg width="15" height="14" viewBox="0 0 256 239" fill="none" aria-hidden="true">
+                  <path d="M178.56 89.3H244.69C250.94 89.3 256 94.37 256 100.61V160.85C256 183.81 237.39 202.42 214.43 202.42H214.23C191.27 202.42 172.65 183.81 172.65 160.85V95.21C172.65 91.95 175.3 89.3 178.56 89.3Z" fill="#5059C9"/>
+                  <path d="M223.26 77.4C238.05 77.4 250.05 65.4 250.05 50.6C250.05 35.81 238.05 23.81 223.26 23.81C208.46 23.81 196.47 35.81 196.47 50.6C196.47 65.4 208.46 77.4 223.26 77.4Z" fill="#5059C9"/>
+                  <path d="M139.91 77.4C161.28 77.4 178.61 60.07 178.61 38.7C178.61 17.33 161.28 0 139.91 0C118.54 0 101.21 17.33 101.21 38.7C101.21 60.07 118.54 77.4 139.91 77.4Z" fill="#7B83EB"/>
+                  <path d="M191.51 89.3H82.35C76.18 89.46 71.3 94.58 71.44 100.75V169.45C70.58 206.49 99.89 237.23 136.93 238.14C173.97 237.23 203.28 206.49 202.42 169.45V100.75C202.56 94.58 197.68 89.46 191.51 89.3Z" fill="#7B83EB"/>
+                  <path d="M10.91 53.58H120.06C126.09 53.58 130.98 58.47 130.98 64.49V173.65C130.98 179.67 126.09 184.56 120.06 184.56H10.91C4.89 184.56 0 179.67 0 173.65V64.49C0 58.47 4.89 53.58 10.91 53.58Z" fill="#4B53BC"/>
+                  <path d="M94.21 95.13H72.39V154.54H58.49V95.13H36.77V83.6H94.21V95.13Z" fill="white"/>
+                </svg>
+                <span>Microsoft Teams</span>
+              </button>
             </div>
             <div id="oauthConnectRow" class="oauth-connect-row">
-              <button id="oauthConnectBtn" class="btn btn-primary btn-sm" type="button">Connect Slack Automatically</button>
+              <button id="oauthConnectBtn" class="btn btn-primary btn-sm oauth-connect-btn" type="button">
+                <span id="oauthConnectIcon" class="oauth-btn-icon" aria-hidden="true"></span>
+                <span id="oauthConnectLabel">Connect Slack Automatically</span>
+              </button>
               <span class="oauth-connect-note" id="oauthConnectNote">Pick a channel in one click — no URL copying needed.</span>
             </div>
             <details id="manualWebhookDrawer" class="manual-webhook-drawer">
@@ -499,7 +525,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script src="vendor_core.js?v=22"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

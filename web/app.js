@@ -50,6 +50,8 @@
   const channelDeepLink = document.getElementById("channelDeepLink");
   const oauthConnectRow = document.getElementById("oauthConnectRow");
   const oauthConnectBtn = document.getElementById("oauthConnectBtn");
+  const oauthConnectIcon = document.getElementById("oauthConnectIcon");
+  const oauthConnectLabel = document.getElementById("oauthConnectLabel");
   const oauthConnectNote = document.getElementById("oauthConnectNote");
   const manualWebhookDrawer = document.getElementById("manualWebhookDrawer");
   const manualWebhookSummary = document.getElementById("manualWebhookSummary");
@@ -967,6 +969,11 @@
     return null;
   }
 
+  const CHANNEL_BUTTON_ICONS = {
+    slack: `<svg width="14" height="14" viewBox="0 0 256 256" fill="none"><path d="M53.84 161.32C53.84 176.15 41.85 188.14 27.02 188.14C12.19 188.14 0.2 176.15 0.2 161.32C0.2 146.49 12.19 134.5 27.02 134.5H53.84V161.32ZM67.25 161.32C67.25 146.49 79.24 134.5 94.07 134.5C108.9 134.5 120.89 146.49 120.89 161.32V228.37C120.89 243.2 108.9 255.19 94.07 255.19C79.24 255.19 67.25 243.2 67.25 228.37V161.32Z" fill="currentColor"/><path d="M94.07 53.64C79.24 53.64 67.25 41.65 67.25 26.82C67.25 11.99 79.24 0 94.07 0C108.9 0 120.89 11.99 120.89 26.82V53.64H94.07ZM94.07 67.25C108.9 67.25 120.89 79.24 120.89 94.07C120.89 108.9 108.9 120.89 94.07 120.89H26.82C11.99 120.89 0 108.9 0 94.07C0 79.24 11.99 67.25 26.82 67.25H94.07Z" fill="currentColor"/><path d="M201.55 94.07C201.55 79.24 213.54 67.25 228.37 67.25C243.2 67.25 255.19 79.24 255.19 94.07C255.19 108.9 243.2 120.89 228.37 120.89H201.55V94.07ZM188.14 94.07C188.14 108.9 176.15 120.89 161.32 120.89C146.49 120.89 134.5 108.9 134.5 94.07V26.82C134.5 11.99 146.49 0 161.32 0C176.15 0 188.14 11.99 188.14 26.82V94.07Z" fill="currentColor"/><path d="M161.32 201.55C176.15 201.55 188.14 213.54 188.14 228.37C188.14 243.2 176.15 255.19 161.32 255.19C146.49 255.19 134.5 243.2 134.5 228.37V201.55H161.32ZM161.32 188.14C146.49 188.14 134.5 176.15 134.5 161.32C134.5 146.49 146.49 134.5 161.32 134.5H228.57C243.4 134.5 255.39 146.49 255.39 161.32C255.39 176.15 243.4 188.14 228.57 188.14H161.32Z" fill="currentColor"/></svg>`,
+    discord: `<svg width="16" height="13" viewBox="0 0 256 199" fill="none"><path d="M216.86 16.6C200.29 8.84 182.57 3.21 164.04 0C161.77 4.11 159.11 9.65 157.28 14.05C137.58 11.09 118.07 11.09 98.74 14.05C96.91 9.65 94.19 4.11 91.9 0C73.35 3.21 55.61 8.86 39.04 16.64C5.62 67.15 -3.44 116.4 1.09 164.96C23.26 181.51 44.74 191.57 65.86 198.15C71.08 190.97 75.73 183.34 79.74 175.3C72.1 172.4 64.8 168.82 57.89 164.67C59.72 163.31 61.51 161.89 63.24 160.43C105.37 180.13 151.14 180.13 192.76 160.43C194.51 161.89 196.3 163.31 198.11 164.67C191.18 168.84 183.86 172.42 176.22 175.32C180.23 183.34 184.86 190.99 190.1 198.17C211.24 191.59 232.74 181.53 254.91 164.96C260.23 108.67 245.83 59.87 216.86 16.6ZM85.47 135.1C72.83 135.1 62.46 123.29 62.46 108.92C62.46 94.54 72.61 82.71 85.47 82.71C98.34 82.71 108.71 94.52 108.49 108.92C108.51 123.29 98.34 135.1 85.47 135.1ZM170.53 135.1C157.88 135.1 147.51 123.29 147.51 108.92C147.51 94.54 157.66 82.71 170.53 82.71C183.39 82.71 193.76 94.52 193.54 108.92C193.54 123.29 183.39 135.1 170.53 135.1Z" fill="currentColor"/></svg>`,
+  };
+
   function applyChannelGuide(channelKey) {
     activeChannel = CHANNEL_GUIDES[channelKey] ? channelKey : "slack";
     const g = CHANNEL_GUIDES[activeChannel];
@@ -987,8 +994,11 @@
 
     const supportsOAuth = activeChannel === "slack" || activeChannel === "discord";
     if (oauthConnectRow) oauthConnectRow.hidden = !supportsOAuth;
-    if (oauthConnectBtn && supportsOAuth) {
-      oauthConnectBtn.textContent = `Connect ${g.label} Automatically`;
+    if (oauthConnectIcon && supportsOAuth) {
+      oauthConnectIcon.innerHTML = CHANNEL_BUTTON_ICONS[activeChannel] || "";
+    }
+    if (oauthConnectLabel && supportsOAuth) {
+      oauthConnectLabel.textContent = `Connect ${g.label} Automatically`;
     }
     if (manualWebhookSummary) {
       manualWebhookSummary.textContent = supportsOAuth ? "Or paste webhook URL manually" : "Enter Microsoft Teams Workflow URL";
@@ -1022,9 +1032,10 @@
     oauthConnectBtn.addEventListener("click", async () => {
       if (!currentProUser || !currentProUser.token) return;
       const provider = activeChannel === "discord" ? "discord" : "slack";
-      const prevLabel = oauthConnectBtn.textContent;
+      const prevLabel = oauthConnectLabel ? oauthConnectLabel.textContent : oauthConnectBtn.textContent;
       oauthConnectBtn.disabled = true;
-      oauthConnectBtn.textContent = "Redirecting...";
+      if (oauthConnectLabel) oauthConnectLabel.textContent = "Redirecting...";
+      else oauthConnectBtn.textContent = "Redirecting...";
       webhookStatusText.textContent = "";
 
       try {
@@ -1052,7 +1063,8 @@
       }
 
       oauthConnectBtn.disabled = false;
-      oauthConnectBtn.textContent = prevLabel;
+      if (oauthConnectLabel) oauthConnectLabel.textContent = prevLabel;
+      else oauthConnectBtn.textContent = prevLabel;
     });
   }
 
