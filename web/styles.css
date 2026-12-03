@@ -259,9 +259,13 @@ summary:focus-visible {
    ========================================================================== */
 .quick-row {
   display: grid;
-  grid-template-columns: minmax(170px, 1.1fr) minmax(205px, 1.25fr) minmax(165px, 1fr) auto;
+  grid-template-columns: minmax(160px, 1fr) minmax(245px, 1.35fr) minmax(150px, 0.9fr) auto;
   gap: 10px;
   margin-bottom: 16px;
+}
+
+.quick-row button {
+  white-space: nowrap;
 }
 
 .quick-row select,
