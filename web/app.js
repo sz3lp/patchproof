@@ -49,6 +49,9 @@
     activeView = view;
     navTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.view === view));
 
+    if (view === "watchlist" && currentProUser) {
+      renderSavedFleetTable(currentProUser.saved_assets || []);
+    }
     if (auditView) auditView.hidden = view !== "audit";
     if (faqView) faqView.hidden = view !== "faq";
     if (proDashboard) {
@@ -87,6 +90,7 @@
   const userEmailTag = document.getElementById("userEmailTag");
   const proDashboard = document.getElementById("proDashboard");
   const proCompanyInput = document.getElementById("proCompanyInput");
+  const saveCompanyBtn = document.getElementById("saveCompanyBtn");
   const proWebhookInput = document.getElementById("proWebhookInput");
   const saveWebhookBtn = document.getElementById("saveWebhookBtn");
   const testWebhookBtn = document.getElementById("testWebhookBtn");
@@ -104,7 +108,17 @@
   const syncFleetStatus = document.getElementById("syncFleetStatus");
   const savedFleetCount = document.getElementById("savedFleetCount");
   const lastScanMeta = document.getElementById("lastScanMeta");
+  const pendingAuditBanner = document.getElementById("pendingAuditBanner");
+  const pendingAuditText = document.getElementById("pendingAuditText");
+  const savedFleetTableWrap = document.getElementById("savedFleetTableWrap");
+  const savedFleetBody = document.getElementById("savedFleetBody");
+  const accountMenuBtn = document.getElementById("accountMenuBtn");
+  const accountMenu = document.getElementById("accountMenu");
   const manageBillingBtn = document.getElementById("manageBillingBtn");
+  const openDangerModalBtn = document.getElementById("openDangerModalBtn");
+  const dangerModal = document.getElementById("dangerModal");
+  const closeDangerBtn = document.getElementById("closeDangerBtn");
+  const cancelDangerBtn = document.getElementById("cancelDangerBtn");
   const deleteDataBtn = document.getElementById("deleteDataBtn");
   const featureMatrix = document.getElementById("featureMatrix");
   const matrixGuestFooter = document.getElementById("matrixGuestFooter");
@@ -641,17 +655,74 @@
     signInError.hidden = false;
   }
 
+  function formatLocalCronTime() {
+    try {
+      const utcCron = new Date(Date.UTC(2026, 0, 1, 6, 30));
+      return utcCron.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+    } catch (_) {
+      return "";
+    }
+  }
+
   function formatScanMeta(data) {
     const acc = data.account || {};
+    const saved = data.saved_assets || [];
+    const localTime = formatLocalCronTime();
+    const sched = localTime ? `Daily at 06:30 UTC (${localTime})` : "Daily at 06:30 UTC";
+
+    if (saved.length === 0) return sched;
+
     const hist = data.recent_history && data.recent_history[0];
     if (hist) {
       const dt = new Date(hist.created_at).toLocaleString();
-      return `Last scan ${dt} · ${hist.critical_hits} critical (${hist.kev_hits} KEV)`;
+      return `${sched} · Last checked ${dt}`;
     }
     if (acc.last_monitored_at) {
-      return `Last scan ${new Date(acc.last_monitored_at).toLocaleString()}`;
+      return `${sched} · Last checked ${new Date(acc.last_monitored_at).toLocaleString()}`;
     }
-    return "Scheduled daily at 06:30 UTC";
+    return sched;
+  }
+
+  function renderSavedFleetTable(savedAssets) {
+    const assets = Array.isArray(savedAssets) ? savedAssets : [];
+    if (savedFleetCount) {
+      savedFleetCount.textContent = `${assets.length} ${assets.length === 1 ? "device" : "devices"} saved`;
+    }
+    if (runMonitorNowBtn) {
+      const hasDevices = assets.length > 0;
+      runMonitorNowBtn.disabled = !hasDevices;
+      runMonitorNowBtn.title = hasDevices
+        ? "Run cloud CVE check across saved devices now"
+        : "Add at least one device from Audit to run a check";
+    }
+    if (pendingAuditBanner) {
+      const hasPending = fleetAssets.length > 0;
+      pendingAuditBanner.hidden = !hasPending;
+      if (pendingAuditText && hasPending) {
+        pendingAuditText.textContent = `${fleetAssets.length} ${fleetAssets.length === 1 ? "device" : "devices"} ready from your last audit`;
+      }
+    }
+    if (!savedFleetTableWrap || !savedFleetBody) return;
+    if (assets.length === 0) {
+      savedFleetTableWrap.hidden = true;
+      savedFleetBody.innerHTML = "";
+      return;
+    }
+    savedFleetTableWrap.hidden = false;
+    savedFleetBody.innerHTML = assets.map((a) => {
+      const flags = [];
+      if (a.ssl_vpn_enabled) flags.push("SSL-VPN");
+      if (a.wan_admin_exposed) flags.push("WAN Admin");
+      return `
+        <tr>
+          <td><strong>${esc(a.hostname || "firewall")}</strong></td>
+          <td>${esc(a.client_name || "Default Client")}</td>
+          <td>${esc(a.model || a.product || "")}</td>
+          <td><code>${esc(a.version || "")}</code></td>
+          <td>${esc(flags.length ? flags.join(", ") : "None")}</td>
+        </tr>
+      `;
+    }).join("");
   }
 
   function applyProUI(data) {
@@ -708,9 +779,7 @@
       proWebhookInput.value = data.account.webhook_url || "";
     }
     syncChannelUI(data.account && data.account.webhook_url ? data.account.webhook_url : "");
-    if (savedFleetCount && data.saved_assets) {
-      savedFleetCount.textContent = `${data.saved_assets.length} devices saved`;
-    }
+    renderSavedFleetTable(data.saved_assets || []);
     if (lastScanMeta) {
       lastScanMeta.textContent = formatScanMeta(data);
     }
@@ -1006,6 +1075,25 @@
     discord: `<svg width="16" height="13" viewBox="0 0 256 199" fill="none"><path d="M216.86 16.6C200.29 8.84 182.57 3.21 164.04 0C161.77 4.11 159.11 9.65 157.28 14.05C137.58 11.09 118.07 11.09 98.74 14.05C96.91 9.65 94.19 4.11 91.9 0C73.35 3.21 55.61 8.86 39.04 16.64C5.62 67.15 -3.44 116.4 1.09 164.96C23.26 181.51 44.74 191.57 65.86 198.15C71.08 190.97 75.73 183.34 79.74 175.3C72.1 172.4 64.8 168.82 57.89 164.67C59.72 163.31 61.51 161.89 63.24 160.43C105.37 180.13 151.14 180.13 192.76 160.43C194.51 161.89 196.3 163.31 198.11 164.67C191.18 168.84 183.86 172.42 176.22 175.32C180.23 183.34 184.86 190.99 190.1 198.17C211.24 191.59 232.74 181.53 254.91 164.96C260.23 108.67 245.83 59.87 216.86 16.6ZM85.47 135.1C72.83 135.1 62.46 123.29 62.46 108.92C62.46 94.54 72.61 82.71 85.47 82.71C98.34 82.71 108.71 94.52 108.49 108.92C108.51 123.29 98.34 135.1 85.47 135.1ZM170.53 135.1C157.88 135.1 147.51 123.29 147.51 108.92C147.51 94.54 157.66 82.71 170.53 82.71C183.39 82.71 193.76 94.52 193.54 108.92C193.54 123.29 183.39 135.1 170.53 135.1Z" fill="currentColor"/></svg>`,
   };
 
+  function isValidWebhookForChannel(url, channelKey) {
+    const u = (url || "").trim().toLowerCase();
+    if (!/^https:\/\//.test(u)) return false;
+    if (channelKey === "slack") return u.includes("hooks.slack.com");
+    if (channelKey === "discord") return u.includes("discord.com/api/webhooks") || u.includes("discordapp.com/api/webhooks");
+    if (channelKey === "teams") return u.includes("logic.azure.com") || u.includes("powerplatform.com") || u.includes("webhook.office.com") || u.includes("office.com/webhook");
+    return false;
+  }
+
+  function updateTestWebhookGate() {
+    if (!testWebhookBtn) return;
+    const raw = (proWebhookInput ? proWebhookInput.value : "").trim();
+    const valid = isValidWebhookForChannel(raw, activeChannel);
+    testWebhookBtn.disabled = !valid;
+    testWebhookBtn.title = valid
+      ? "Save and send a test payload"
+      : `Enter a valid ${CHANNEL_GUIDES[activeChannel].label} HTTPS webhook URL first`;
+  }
+
   function applyChannelGuide(channelKey) {
     activeChannel = CHANNEL_GUIDES[channelKey] ? channelKey : "slack";
     const g = CHANNEL_GUIDES[activeChannel];
@@ -1023,11 +1111,13 @@
       oauthConnectLabel.textContent = g.cta;
     }
     if (manualWebhookSummary) {
-      manualWebhookSummary.textContent = supportsOAuth ? "Or enter an incoming webhook URL" : "Enter Microsoft Teams workflow URL";
+      manualWebhookSummary.textContent = supportsOAuth ? "Or enter an incoming webhook URL" : "Or enter a Teams workflow URL";
     }
-    if (manualWebhookDrawer) {
-      manualWebhookDrawer.open = !supportsOAuth;
-    }
+    updateTestWebhookGate();
+  }
+
+  if (proWebhookInput) {
+    proWebhookInput.addEventListener("input", updateTestWebhookGate);
   }
 
   function syncChannelUI(savedUrl) {
@@ -1143,6 +1233,9 @@
     if (testWebhookBtn) testWebhookBtn.disabled = false;
   }
 
+  if (saveCompanyBtn) {
+    saveCompanyBtn.addEventListener("click", () => saveWebhookSettings(false));
+  }
   if (saveWebhookBtn) {
     saveWebhookBtn.addEventListener("click", () => saveWebhookSettings(false));
   }
@@ -1192,8 +1285,9 @@
             wan_admin_exposed: a.wan_admin_exposed,
           }));
           localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
-          savedFleetCount.textContent = `${data.saved_devices} devices saved`;
-          syncFleetStatus.textContent = `Saved ${data.saved_devices} firewalls. Automated monitoring runs daily at 06:30 UTC.`;
+          renderSavedFleetTable(currentProUser.saved_assets);
+          if (lastScanMeta) lastScanMeta.textContent = formatScanMeta(currentProUser);
+          syncFleetStatus.textContent = `Saved ${data.saved_devices} firewalls to Watchlist.`;
           syncFleetStatus.style.color = "var(--green)";
           funnelTrack("pro_fleet_saved", { count: data.saved_devices });
         } else {
@@ -1206,7 +1300,7 @@
       }
 
       syncFleetBtn.disabled = false;
-      syncFleetBtn.textContent = "Save Scanned Fleet";
+      syncFleetBtn.textContent = "Save to Watchlist";
     });
   }
 
@@ -1288,13 +1382,54 @@
     });
   }
 
-  // GDPR Account & Watchlist Data Deletion
+  // Navbar Account Menu Dropdown
+  function closeAccountMenu() {
+    if (accountMenu) accountMenu.hidden = true;
+    if (accountMenuBtn) accountMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  if (accountMenuBtn && accountMenu) {
+    accountMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = accountMenu.hidden;
+      accountMenu.hidden = !willOpen;
+      accountMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!accountMenu.hidden && !accountMenu.contains(e.target) && e.target !== accountMenuBtn) {
+        closeAccountMenu();
+      }
+    });
+  }
+
+  // Danger Zone Confirmation Modal
+  function closeDangerModal() {
+    if (!dangerModal) return;
+    dangerModal.hidden = true;
+    dangerModal.style.display = "none";
+  }
+
+  if (openDangerModalBtn && dangerModal) {
+    openDangerModalBtn.addEventListener("click", () => {
+      closeAccountMenu();
+      dangerModal.hidden = false;
+      dangerModal.style.display = "flex";
+    });
+  }
+  if (closeDangerBtn) closeDangerBtn.addEventListener("click", closeDangerModal);
+  if (cancelDangerBtn) cancelDangerBtn.addEventListener("click", closeDangerModal);
+  if (dangerModal) {
+    dangerModal.addEventListener("click", (e) => {
+      if (e.target === dangerModal) closeDangerModal();
+    });
+  }
+
+  // Account & Watchlist Data Deletion
   if (deleteDataBtn) {
     deleteDataBtn.addEventListener("click", async () => {
       if (!currentProUser || !currentProUser.token) return;
-      if (!confirm("Erase your saved fleet watchlist, webhook URL, and audit history from PatchProof? (Manage Stripe billing separately before erasing if you want to cancel your subscription.)")) {
-        return;
-      }
+      deleteDataBtn.disabled = true;
+      deleteDataBtn.textContent = "Erasing...";
       try {
         const resp = await fetch(PRO_AUTH_URL, {
           method: "POST",
@@ -1305,10 +1440,12 @@
           body: JSON.stringify({ action: "delete_data" }),
         });
         if (resp.ok) {
+          closeDangerModal();
           signOut();
-          alert("Your watchlist, webhook URL, and audit history have been erased.");
         }
       } catch (_) {}
+      deleteDataBtn.disabled = false;
+      deleteDataBtn.textContent = "Permanently Erase Data";
     });
   }
 
