@@ -41,7 +41,7 @@
   const auditView = document.getElementById("auditView");
   const faqView = document.getElementById("faqView");
   const modeTabs = Array.from(document.querySelectorAll(".mode-tab"));
-  const quickAddForm = document.getElementById("quickAddForm");
+  // Quick 1-line check listener
   let activeView = "audit";
 
   function setActiveView(view) {
@@ -397,7 +397,7 @@
     alert("Could not parse as a FortiGate/Cisco config or CSV with a version column.");
   }
 
-  const quickAddForm = document.getElementById("quickAddForm");
+  // Quick 1-line check listener
   if (quickAddForm) {
     quickAddForm.addEventListener("submit", (e) => {
       e.preventDefault();
