@@ -43,16 +43,13 @@
   const proCompanyInput = document.getElementById("proCompanyInput");
   const proWebhookInput = document.getElementById("proWebhookInput");
   const saveWebhookBtn = document.getElementById("saveWebhookBtn");
-  const pasteConnectWebhookBtn = document.getElementById("pasteConnectWebhookBtn");
+  const testWebhookBtn = document.getElementById("testWebhookBtn");
   const webhookStatusText = document.getElementById("webhookStatusText");
   const channelConnBadge = document.getElementById("channelConnBadge");
-  const channelGuideText = document.getElementById("channelGuideText");
-  const channelDeepLink = document.getElementById("channelDeepLink");
   const oauthConnectRow = document.getElementById("oauthConnectRow");
   const oauthConnectBtn = document.getElementById("oauthConnectBtn");
   const oauthConnectIcon = document.getElementById("oauthConnectIcon");
   const oauthConnectLabel = document.getElementById("oauthConnectLabel");
-  const oauthConnectNote = document.getElementById("oauthConnectNote");
   const manualWebhookDrawer = document.getElementById("manualWebhookDrawer");
   const manualWebhookSummary = document.getElementById("manualWebhookSummary");
   const channelTabs = Array.from(document.querySelectorAll(".channel-tab"));
@@ -127,7 +124,7 @@
       const dateStr = (bundle.generated_at || "").slice(0, 10) || "2026-11-30";
       const total = c.total_advisories || 479;
       const kev = c.kev_advisories || 46;
-      const label = `${total} advisories / ${kev} KEV — ${dateStr}`;
+      const label = `${total} advisories / ${kev} KEV (${dateStr})`;
       if (feedMetaEl) feedMetaEl.textContent = label;
       if (feedMetaUserEl) feedMetaUserEl.textContent = label;
       if (fleetAssets.length) render();
@@ -268,7 +265,7 @@
       if (upg.target_version) {
         const seq = upg.train_steps && upg.train_steps.length ? ` (${upg.train_steps.map(esc).join(" → ")})` : "";
         const hopNote = upg.needs_official_path_check && upg.upgrade_tool_url
-          ? ` — <a href="${esc(upg.upgrade_tool_url)}" target="_blank" rel="noopener">Verify intermediate hops in vendor tool &nearr;</a>`
+          ? `; <a href="${esc(upg.upgrade_tool_url)}" target="_blank" rel="noopener">verify intermediate hops in vendor tool &nearr;</a>`
           : "";
         upgradeHtml = `
           <div class="upgrade-line">
@@ -297,7 +294,6 @@
             <p class="device-subtitle">${esc(subtitleParts.join(" · "))}</p>
           </div>
           <div class="status-label ${statusClass}">
-            <span class="status-dot"></span>
             <span>${esc(statusText)}</span>
           </div>
         </div>
@@ -724,7 +720,7 @@
     }
     if (footerProductCol) {
       footerProductCol.hidden = false;
-      footerProductCol.style.display = "flex";
+      footerProductCol.style.display = "inline-flex";
     }
     if (footerProLink) {
       footerProLink.hidden = false;
@@ -937,24 +933,18 @@
   const CHANNEL_GUIDES = {
     slack: {
       label: "Slack",
+      cta: "Add to Slack",
       placeholder: "https://hooks.slack.com/services/...",
-      guide: "In Slack: create an Incoming Webhook for your alerts channel, then paste the URL below.",
-      deepUrl: "https://api.slack.com/apps?new_app=1",
-      deepLabel: "Open Slack Apps",
     },
     discord: {
       label: "Discord",
+      cta: "Add to Discord",
       placeholder: "https://discord.com/api/webhooks/...",
-      guide: "In Discord: Server Settings -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL.",
-      deepUrl: "",
-      deepLabel: "",
     },
     teams: {
       label: "Microsoft Teams",
+      cta: "Microsoft Teams",
       placeholder: "https://prod-xx.westus.logic.azure.com/...",
-      guide: "In Teams: Channel -> Workflows -> \"Post to a channel when a webhook request is received\" -> Copy URL.",
-      deepUrl: "https://make.powerautomate.com/",
-      deepLabel: "Open Teams Workflows",
     },
   };
 
@@ -981,16 +971,6 @@
       btn.classList.toggle("is-active", btn.dataset.channel === activeChannel);
     });
     if (proWebhookInput) proWebhookInput.placeholder = g.placeholder;
-    if (channelGuideText) channelGuideText.textContent = g.guide;
-    if (channelDeepLink) {
-      if (g.deepUrl) {
-        channelDeepLink.href = g.deepUrl;
-        channelDeepLink.textContent = g.deepLabel;
-        channelDeepLink.hidden = false;
-      } else {
-        channelDeepLink.hidden = true;
-      }
-    }
 
     const supportsOAuth = activeChannel === "slack" || activeChannel === "discord";
     if (oauthConnectRow) oauthConnectRow.hidden = !supportsOAuth;
@@ -998,10 +978,10 @@
       oauthConnectIcon.innerHTML = CHANNEL_BUTTON_ICONS[activeChannel] || "";
     }
     if (oauthConnectLabel && supportsOAuth) {
-      oauthConnectLabel.textContent = `Connect ${g.label} Automatically`;
+      oauthConnectLabel.textContent = g.cta;
     }
     if (manualWebhookSummary) {
-      manualWebhookSummary.textContent = supportsOAuth ? "Or paste webhook URL manually" : "Enter Microsoft Teams Workflow URL";
+      manualWebhookSummary.textContent = supportsOAuth ? "Or enter an incoming webhook URL" : "Enter Microsoft Teams workflow URL";
     }
     if (manualWebhookDrawer) {
       manualWebhookDrawer.open = !supportsOAuth;
@@ -1016,7 +996,7 @@
     if (!channelConnBadge) return;
     if (savedUrl && /^https:\/\//i.test(savedUrl.trim())) {
       const name = detected ? CHANNEL_GUIDES[detected].label : "Webhook";
-      channelConnBadge.textContent = `Connected via ${name}`;
+      channelConnBadge.textContent = `Connected (${name})`;
       channelConnBadge.classList.add("is-connected");
     } else {
       channelConnBadge.textContent = "Not connected";
@@ -1035,7 +1015,6 @@
       const prevLabel = oauthConnectLabel ? oauthConnectLabel.textContent : oauthConnectBtn.textContent;
       oauthConnectBtn.disabled = true;
       if (oauthConnectLabel) oauthConnectLabel.textContent = "Redirecting...";
-      else oauthConnectBtn.textContent = "Redirecting...";
       webhookStatusText.textContent = "";
 
       try {
@@ -1052,7 +1031,7 @@
           window.location.href = data.url;
           return;
         }
-        webhookStatusText.textContent = data.error || `Unable to start ${provider} connection.`;
+        webhookStatusText.textContent = data.error || `Unable to start ${provider} OAuth.`;
         webhookStatusText.style.color = data.unconfigured ? "var(--amber)" : "var(--red)";
         if (data.unconfigured && manualWebhookDrawer) {
           manualWebhookDrawer.open = true;
@@ -1064,26 +1043,20 @@
 
       oauthConnectBtn.disabled = false;
       if (oauthConnectLabel) oauthConnectLabel.textContent = prevLabel;
-      else oauthConnectBtn.textContent = prevLabel;
     });
   }
 
-  async function saveWebhookSettings(hookOverride) {
+  async function saveWebhookSettings(sendTest) {
     if (!currentProUser || !currentProUser.token) return;
-    const hook = (typeof hookOverride === "string" ? hookOverride : (proWebhookInput.value || "")).trim();
-    if (typeof hookOverride === "string" && proWebhookInput) {
-      proWebhookInput.value = hook;
-    }
+    const hook = (proWebhookInput.value || "").trim();
     const detected = detectChannelFromUrl(hook);
     if (detected) applyChannelGuide(detected);
 
     const companyName = (proCompanyInput ? proCompanyInput.value : "").trim();
-    if (saveWebhookBtn) {
-      saveWebhookBtn.disabled = true;
-      saveWebhookBtn.textContent = "Saving...";
-    }
-    if (pasteConnectWebhookBtn) pasteConnectWebhookBtn.disabled = true;
-    webhookStatusText.textContent = "";
+    if (saveWebhookBtn) saveWebhookBtn.disabled = true;
+    if (testWebhookBtn) testWebhookBtn.disabled = true;
+    webhookStatusText.textContent = sendTest ? "Sending test payload..." : "Saving...";
+    webhookStatusText.style.color = "var(--text-muted)";
 
     try {
       const resp = await fetch(PRO_AUTH_URL, {
@@ -1096,7 +1069,7 @@
           action: "save_settings",
           company_name: companyName,
           webhook_url: hook,
-          test_alert: Boolean(hook),
+          test_alert: Boolean(sendTest && hook),
         }),
       });
       const data = await resp.json();
@@ -1106,14 +1079,13 @@
         localStorage.setItem("patchproof_pro_user", JSON.stringify(currentProUser));
         syncChannelUI(hook);
         render();
-        if (hook) {
+        if (sendTest && hook) {
           const chName = detected ? CHANNEL_GUIDES[detected].label : "Webhook";
-          const testMsg = data.webhook_test === "delivered"
-            ? `${chName} connected — test alert delivered.`
+          webhookStatusText.textContent = data.webhook_test === "delivered"
+            ? `${chName} saved. Test payload delivered.`
             : `${chName} saved (response: ${data.webhook_test}).`;
-          webhookStatusText.textContent = testMsg;
         } else {
-          webhookStatusText.textContent = "Settings saved.";
+          webhookStatusText.textContent = hook ? "Webhook URL saved." : "Settings saved.";
         }
         webhookStatusText.style.color = "var(--green)";
       } else {
@@ -1125,52 +1097,15 @@
       webhookStatusText.style.color = "var(--red)";
     }
 
-    if (saveWebhookBtn) {
-      saveWebhookBtn.disabled = false;
-      saveWebhookBtn.textContent = "Save & Test";
-    }
-    if (pasteConnectWebhookBtn) pasteConnectWebhookBtn.disabled = false;
+    if (saveWebhookBtn) saveWebhookBtn.disabled = false;
+    if (testWebhookBtn) testWebhookBtn.disabled = false;
   }
 
-  // Save Company Name & Webhook + Test Alert
   if (saveWebhookBtn) {
-    saveWebhookBtn.addEventListener("click", () => saveWebhookSettings());
+    saveWebhookBtn.addEventListener("click", () => saveWebhookSettings(false));
   }
-
-  // One-click Paste & Connect from clipboard
-  if (pasteConnectWebhookBtn) {
-    pasteConnectWebhookBtn.addEventListener("click", async () => {
-      if (!navigator.clipboard || !navigator.clipboard.readText) {
-        webhookStatusText.textContent = "Clipboard read unavailable — paste your webhook URL into the box.";
-        webhookStatusText.style.color = "var(--amber)";
-        if (proWebhookInput) proWebhookInput.focus();
-        return;
-      }
-      try {
-        const clip = (await navigator.clipboard.readText() || "").trim();
-        if (!/^https:\/\//i.test(clip)) {
-          webhookStatusText.textContent = "Clipboard does not contain a valid https:// webhook URL.";
-          webhookStatusText.style.color = "var(--amber)";
-          return;
-        }
-        await saveWebhookSettings(clip);
-      } catch (_) {
-        webhookStatusText.textContent = "Clipboard permission denied — paste directly into the URL box.";
-        webhookStatusText.style.color = "var(--amber)";
-        if (proWebhookInput) proWebhookInput.focus();
-      }
-    });
-  }
-
-  // Auto-detect & auto-connect immediately on pasting a recognized webhook URL
-  if (proWebhookInput) {
-    proWebhookInput.addEventListener("paste", (e) => {
-      const pasted = ((e.clipboardData && e.clipboardData.getData("text")) || "").trim();
-      const detected = detectChannelFromUrl(pasted);
-      if (detected) {
-        setTimeout(() => saveWebhookSettings(pasted), 20);
-      }
-    });
+  if (testWebhookBtn) {
+    testWebhookBtn.addEventListener("click", () => saveWebhookSettings(true));
   }
 
   // Save Scanned Fleet to Daily Monitoring
@@ -1396,7 +1331,7 @@
       if (oauthConnected && webhookStatusText) {
         const name = oauthConnected === "discord" ? "Discord" : "Slack";
         const chSuffix = oauthChannel ? ` (${oauthChannel})` : "";
-        webhookStatusText.textContent = `${name} connected automatically${chSuffix} — test alert delivered.`;
+        webhookStatusText.textContent = `${name} connected${chSuffix}. Test payload delivered.`;
         webhookStatusText.style.color = "var(--green)";
       } else if (oauthError && webhookStatusText) {
         webhookStatusText.textContent = `Automatic connection cancelled or failed: ${oauthError}`;
