@@ -71,6 +71,10 @@ Deno.serve(async (req: Request) => {
       });
     }
     console.error("Database error inserting event idempotency record:", claimErr);
+    return new Response(JSON.stringify({ error: "Idempotency check failed" }), {
+      headers: { "Content-Type": "application/json" },
+      status: 500,
+    });
   }
 
   console.log(`Processing verified Stripe event: ${event.type} (${event.id})`);

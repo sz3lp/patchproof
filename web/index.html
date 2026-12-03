@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0F172A" />
-  <title>PatchProof — Firewall &amp; Router CVE Audit</title>
+  <title>PatchProof: Firewall &amp; Router CVE Audit</title>
   <meta name="description" content="Audit FortiGate, Cisco ASA, FTD, and IOS-XE configs against vendor CSAF and CISA KEV advisories. Client-side parsing in browser memory; credentials and PSKs are redacted before evaluation." />
   <link rel="canonical" href="https://sz3lp.github.io/patchproof/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='5.5' fill='%230F172A'/%3E%3Cpath d='M4.5 4.5H14V7.75H7.75V19.5H4.5V4.5Z' fill='%23F8FAFC'/%3E%3Cpath d='M10 19.5H19.5V4.5H16.25V16.25H10V19.5Z' fill='%2338BDF8'/%3E%3Crect x='10.25' y='10.25' width='3.5' height='3.5' rx='0.6' fill='%2338BDF8'/%3E%3C/svg%3E" />
@@ -12,19 +12,19 @@
   <!-- Open Graph / Social Media -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sz3lp.github.io/patchproof/" />
-  <meta property="og:title" content="PatchProof — Deterministic Firewall Firmware &amp; KEV Audit for MSPs" />
-  <meta property="og:description" content="Identify active CISA KEV exploits and safe upgrade paths across Fortinet and Cisco client fleets in seconds. 100% in-browser, zero server uploads." />
+  <meta property="og:title" content="PatchProof: Deterministic Firewall Firmware &amp; KEV Audit for MSPs" />
+  <meta property="og:description" content="Identify active CISA KEV exploits and safe upgrade paths across Fortinet and Cisco client fleets in seconds. Runs in your browser with zero server uploads." />
   <meta property="og:site_name" content="PatchProof" />
 
   <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="PatchProof — Firewall Firmware &amp; KEV Audit" />
+  <meta name="twitter:title" content="PatchProof: Firewall Firmware &amp; KEV Audit" />
   <meta name="twitter:description" content="Audit Fortinet &amp; Cisco firewalls against official CSAF &amp; CISA KEV feeds. Runs locally in your browser." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -39,7 +39,7 @@
         </div>
         <span class="brand-text">PatchProof</span>
         <nav class="nav-tabs" aria-label="Workspace views">
-          <button type="button" class="nav-tab is-active" data-view="audit">Audit</button>
+          <button type="button" class="nav-tab is-active" data-view="audit" aria-current="page">Audit</button>
           <button type="button" class="nav-tab" id="navWatchlistTab" data-view="watchlist" hidden>Watchlist</button>
           <button type="button" class="nav-tab" data-view="faq">FAQ</button>
         </nav>
@@ -59,7 +59,7 @@
           </button>
           <div id="accountMenu" class="account-menu" hidden>
             <button id="manageBillingBtn" class="account-menu-item" type="button">Manage Billing</button>
-            <button id="openDangerModalBtn" class="account-menu-item danger-item" type="button">Erase Account Data...</button>
+            <button id="openDangerModalBtn" class="account-menu-item danger-item" type="button">Erase Account Data…</button>
           </div>
         </div>
         <button id="signOutBtn" class="btn btn-ghost btn-sm" type="button">Sign out</button>
@@ -90,7 +90,7 @@
             <label for="proCompanyInput"><strong>Company Name</strong></label>
             <div class="company-input-row">
               <input id="proCompanyInput" type="text" placeholder="e.g. Acme NetOps" maxlength="120" />
-              <button id="saveCompanyBtn" class="btn btn-secondary btn-sm" type="button">Save</button>
+              <button id="saveCompanyBtn" class="btn btn-secondary btn-sm" type="button">Save Name</button>
             </div>
           </div>
         </div>
@@ -102,7 +102,7 @@
           </div>
           <p class="channel-sub-desc">Send an alert when a new CVE affects a saved device.</p>
           <div class="channel-picker" role="group" aria-label="Alert platform">
-            <button type="button" class="channel-tab is-active" data-channel="slack">
+            <button type="button" class="channel-tab is-active" data-channel="slack" aria-pressed="true">
               <svg width="16" height="16" viewBox="0 0 256 256" fill="none" aria-hidden="true">
                 <path d="M53.84 161.32C53.84 176.15 41.85 188.14 27.02 188.14C12.19 188.14 0.2 176.15 0.2 161.32C0.2 146.49 12.19 134.5 27.02 134.5H53.84V161.32ZM67.25 161.32C67.25 146.49 79.24 134.5 94.07 134.5C108.9 134.5 120.89 146.49 120.89 161.32V228.37C120.89 243.2 108.9 255.19 94.07 255.19C79.24 255.19 67.25 243.2 67.25 228.37V161.32Z" fill="#E01E5A"/>
                 <path d="M94.07 53.64C79.24 53.64 67.25 41.65 67.25 26.82C67.25 11.99 79.24 0 94.07 0C108.9 0 120.89 11.99 120.89 26.82V53.64H94.07ZM94.07 67.25C108.9 67.25 120.89 79.24 120.89 94.07C120.89 108.9 108.9 120.89 94.07 120.89H26.82C11.99 120.89 0 108.9 0 94.07C0 79.24 11.99 67.25 26.82 67.25H94.07Z" fill="#36C5F0"/>
@@ -111,13 +111,13 @@
               </svg>
               <span>Slack</span>
             </button>
-            <button type="button" class="channel-tab" data-channel="discord">
+            <button type="button" class="channel-tab" data-channel="discord" aria-pressed="false">
               <svg width="16" height="16" viewBox="0 0 256 256" fill="none" aria-hidden="true">
                 <path d="M216.86 45.6C200.29 37.84 182.57 32.21 164.04 29C161.77 33.11 159.11 38.65 157.28 43.05C137.58 40.09 118.07 40.09 98.74 43.05C96.91 38.65 94.19 33.11 91.9 29C73.35 32.21 55.61 37.86 39.04 45.64C5.62 96.15 -3.44 145.4 1.09 193.96C23.26 210.51 44.74 220.57 65.86 227.15C71.08 219.97 75.73 212.34 79.74 204.3C72.1 201.4 64.8 197.82 57.89 193.67C59.72 192.31 61.51 190.89 63.24 189.43C105.37 209.13 151.14 209.13 192.76 189.43C194.51 190.89 196.3 192.31 198.11 193.67C191.18 197.84 183.86 201.42 176.22 204.32C180.23 212.34 184.86 219.99 190.1 227.17C211.24 220.59 232.74 210.53 254.91 193.96C260.23 137.67 245.83 88.87 216.86 45.6ZM85.47 164.1C72.83 164.1 62.46 152.29 62.46 137.92C62.46 123.54 72.61 111.71 85.47 111.71C98.34 111.71 108.71 123.52 108.49 137.92C108.51 152.29 98.34 164.1 85.47 164.1ZM170.53 164.1C157.88 164.1 147.51 123.29 147.51 137.92C147.51 123.54 157.66 111.71 170.53 111.71C183.39 111.71 193.76 123.52 193.54 137.92C193.54 152.29 183.39 164.1 170.53 164.1Z" fill="#5865F2"/>
               </svg>
               <span>Discord</span>
             </button>
-            <button type="button" class="channel-tab" data-channel="teams">
+            <button type="button" class="channel-tab" data-channel="teams" aria-pressed="false">
               <svg width="16" height="16" viewBox="0 0 256 256" fill="none" aria-hidden="true">
                 <path d="M178.56 97.3H244.69C250.94 97.3 256 102.37 256 108.61V168.85C256 191.81 237.39 210.42 214.43 210.42H214.23C191.27 210.42 172.65 191.81 172.65 168.85V103.21C172.65 99.95 175.3 97.3 178.56 97.3Z" fill="#5059C9"/>
                 <path d="M223.26 85.4C238.05 85.4 250.05 73.4 250.05 58.6C250.05 43.81 238.05 31.81 223.26 31.81C208.46 31.81 196.47 43.81 196.47 58.6C196.47 73.4 208.46 85.4 223.26 85.4Z" fill="#5059C9"/>
@@ -138,8 +138,8 @@
           <details id="manualWebhookDrawer" class="manual-webhook-drawer">
             <summary id="manualWebhookSummary">Or enter an incoming webhook URL</summary>
             <div class="webhook-input-row">
-              <input id="proWebhookInput" type="url" placeholder="https://hooks.slack.com/services/..." />
-              <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save</button>
+              <input id="proWebhookInput" type="url" aria-label="Incoming webhook URL" placeholder="https://hooks.slack.com/services/..." />
+              <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save Webhook</button>
               <button id="testWebhookBtn" class="btn btn-secondary btn-sm" type="button" disabled>Send test payload</button>
             </div>
           </details>
@@ -162,6 +162,8 @@
             <span id="pendingAuditText">0 devices ready from your last audit</span>
             <button id="syncFleetBtn" class="btn btn-primary btn-sm" type="button">Save to Watchlist</button>
           </div>
+
+          <div id="savedFleetEmpty" class="modal-sub" hidden>No firewalls in your watchlist yet. Run a scan in the Audit tab, then click &ldquo;Save to Watchlist&rdquo; to enable daily 06:30 UTC checks.</div>
 
           <div id="savedFleetTableWrap" class="saved-fleet-wrap" hidden>
             <table class="saved-fleet-table">
@@ -192,9 +194,11 @@
       </div>
 
       <div class="input-mode-tabs" role="tablist" aria-label="Input mode">
-        <button type="button" class="mode-tab is-active" data-mode="config">Config / CSV</button>
-        <button type="button" class="mode-tab" data-mode="single">Single Firmware</button>
+        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" aria-controls="dropArea" data-mode="config">Config / CSV</button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" aria-controls="quickLookupPanel" data-mode="single">Single Firmware</button>
       </div>
+
+      <div id="auditErrorAlert" class="modal-error" role="alert" hidden></div>
 
       <!-- Config / CSV Dropzone & Paste -->
       <div class="drop-zone" id="dropArea">
@@ -219,7 +223,7 @@
           rows="3"
           spellcheck="false"
           aria-label="Paste raw firewall config or CSV inventory"
-          placeholder="Or paste raw configuration / CSV text directly..."
+          placeholder="Or paste raw configuration / CSV text directly…"
         ></textarea>
 
         <div class="drop-bar">
@@ -228,7 +232,7 @@
             <button id="loadSampleBtn" class="btn btn-secondary btn-sm sample-cta-btn" type="button">
               Load sample 6-device fleet
             </button>
-            <button id="clearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            <button id="clearBtn" class="btn btn-ghost btn-sm" type="button" disabled title="Nothing to clear">Clear</button>
           </div>
         </div>
       </div>
@@ -284,7 +288,7 @@
       <div class="results-top no-print">
         <div class="results-summary" id="resultsSummary"></div>
         <div class="results-actions">
-          <button id="downloadCsvBtn" class="btn btn-secondary btn-sm" type="button">Export</button>
+          <button id="downloadCsvBtn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
           <button id="printBtn" class="btn btn-secondary btn-sm" type="button">Print</button>
         </div>
       </div>
@@ -302,12 +306,12 @@
         <ul class="pro-features">
           <li>✓ Daily 06:30 UTC PSIRT + CISA KEV checks</li>
           <li>✓ Instant Slack, Teams &amp; Discord differential alerts</li>
-          <li>✓ White-labeled CSV &amp; Cyber Insurance PDF reports</li>
+          <li>✓ CSV exports &amp; white-labeled printable PDF compliance reports</li>
           <li>✓ Unlimited devices across all client tenants</li>
         </ul>
       </div>
       <div class="pro-card-action">
-        <div class="pro-price"><strong>$49</strong><span>/month</span></div>
+        <div class="pro-price"><strong>$49</strong><span>/mo</span></div>
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="btn btn-primary pro-buy-btn">
           Start Pro ($49/mo)
         </a>
@@ -343,7 +347,7 @@
               <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
-              <td>100% In-browser parsing (passwords stripped locally)</td>
+              <td>In-browser parsing (passwords stripped locally)</td>
               <td class="text-center">Included</td>
               <td class="text-center pro-highlight">Included</td>
             </tr>
@@ -359,17 +363,17 @@
             </tr>
             <tr>
               <td>Daily 06:30 UTC cloud monitoring &amp; audit history</td>
-              <td class="text-center text-muted">—</td>
+              <td class="text-center text-muted">Not included</td>
               <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
               <td>Slack, Teams &amp; Discord new-CVE webhook alerts</td>
-              <td class="text-center text-muted">—</td>
+              <td class="text-center text-muted">Not included</td>
               <td class="text-center pro-highlight">Instant pings</td>
             </tr>
             <tr>
               <td>Cloud fleet watchlist sync across devices</td>
-              <td class="text-center text-muted">—</td>
+              <td class="text-center text-muted">Not included</td>
               <td class="text-center pro-highlight">Included</td>
             </tr>
             <tr>
@@ -444,7 +448,7 @@
       <div class="footer-compact">
         <div class="footer-left">
           <span class="footer-copy">&copy; 2026 PatchProof</span>
-          <span class="catalog-meta" id="feedMeta">479 advisories / 46 KEV (2026-12-02)</span>
+          <span class="catalog-meta" id="feedMeta">Loading advisory catalog…</span>
         </div>
         <div class="footer-links-inline">
           <span id="footerProductCol">
@@ -460,10 +464,10 @@
   </div>
 
   <!-- Danger Zone Confirmation Modal -->
-  <div id="dangerModal" class="modal-backdrop" hidden style="display: none;">
+  <div id="dangerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dangerModalTitle" hidden style="display: none;">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Erase Account Data</h3>
+        <h3 id="dangerModalTitle">Erase Account Data</h3>
         <button id="closeDangerBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
       </div>
       <p class="modal-sub">This permanently deletes your saved firewall watchlist, alert webhook URL, company name, and scan history. Your active Stripe subscription is not cancelled automatically.</p>
@@ -475,7 +479,7 @@
   </div>
 
   <!-- Legal & Terms Modal -->
-  <div id="legalModal" class="modal-backdrop" hidden style="display: none;">
+  <div id="legalModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle" hidden style="display: none;">
     <div class="modal-card legal-modal-card">
       <div class="modal-head">
         <h3 id="legalModalTitle">Terms of Service</h3>
@@ -486,7 +490,7 @@
   </div>
 
   <!-- Multi-Step Secure Sign In / Onboarding Modal -->
-  <div id="signInModal" class="modal-backdrop" hidden style="display: none;">
+  <div id="signInModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden style="display: none;">
     <div class="modal-card">
       <div class="modal-head">
         <h3 id="modalTitle">Sign in to PatchProof Pro</h3>
@@ -496,16 +500,16 @@
       <!-- Step 1: Email Lookup -->
       <form id="authStepEmail" class="auth-step">
         <p class="modal-sub">Enter the email address used at Stripe checkout to sign in or activate your Pro workspace.</p>
-        <input id="signInEmail" type="email" placeholder="you@company.com" autocomplete="email" required />
-        <button class="btn btn-primary" type="submit" id="checkEmailBtn">Continue</button>
+        <input id="signInEmail" type="email" aria-label="Work email address" placeholder="you@company.com" autocomplete="email" required />
+        <button class="btn btn-primary" type="submit" id="checkEmailBtn">Verify Email</button>
       </form>
 
       <!-- Step 2: First-Time Password Setup -->
       <form id="authStepSetup" class="auth-step" hidden>
         <div class="modal-success-note">Active Pro subscription verified for <strong id="setupEmailDisplay"></strong>.</div>
         <p class="modal-sub">Create a password to secure your fleet watchlist and webhook URL.</p>
-        <input id="setupPassword" type="password" placeholder="Create password (8+ characters)" minlength="8" autocomplete="new-password" required />
-        <input id="setupPasswordConfirm" type="password" placeholder="Confirm password" minlength="8" autocomplete="new-password" required />
+        <input id="setupPassword" type="password" aria-label="Create password" placeholder="Create password (8+ characters)" minlength="8" autocomplete="new-password" required />
+        <input id="setupPasswordConfirm" type="password" aria-label="Confirm password" placeholder="Confirm password" minlength="8" autocomplete="new-password" required />
         <button class="btn btn-primary" type="submit" id="setupPwBtn">Activate Workspace</button>
         <button class="link-action modal-back-link" type="button" id="backFromSetupBtn">&larr; Use a different email</button>
       </form>
@@ -513,7 +517,7 @@
       <!-- Step 3: Password Login -->
       <form id="authStepPassword" class="auth-step" hidden>
         <p class="modal-sub">Signing in as <strong id="loginEmailDisplay"></strong></p>
-        <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+        <input id="loginPassword" type="password" aria-label="Password" placeholder="Enter your password" autocomplete="current-password" required />
         <button class="btn btn-primary" type="submit" id="loginSubmitBtn">Sign in</button>
         <div class="modal-footer-links">
           <button class="link-action" type="button" id="backFromLoginBtn">&larr; Change email</button>
@@ -523,18 +527,18 @@
 
       <!-- Step 4: Stripe-Verified Password Reset -->
       <form id="authStepReset" class="auth-step" hidden>
-        <p class="modal-sub">Verify billing ownership for <strong id="resetEmailDisplay"></strong> using your Stripe subscription ID (<code>sub_...</code>) or last 4 digits of your payment card.</p>
-        <input id="resetVerifyRef" type="text" placeholder="sub_... or last 4 digits of card" required />
-        <input id="resetNewPassword" type="password" placeholder="New password (8+ characters)" minlength="8" autocomplete="new-password" required />
+        <p class="modal-sub">Verify billing ownership for <strong id="resetEmailDisplay"></strong> using your Stripe subscription ID (<code>sub_…</code>) or last 4 digits of your payment card.</p>
+        <input id="resetVerifyRef" type="text" aria-label="Stripe subscription ID or last 4 digits of payment card" placeholder="sub_… or last 4 digits of card" required />
+        <input id="resetNewPassword" type="password" aria-label="New password" placeholder="New password (8+ characters)" minlength="8" autocomplete="new-password" required />
         <button class="btn btn-primary" type="submit" id="resetSubmitBtn">Reset Password &amp; Sign In</button>
         <button class="link-action modal-back-link" type="button" id="backToLoginBtn">&larr; Back to sign in</button>
       </form>
 
-      <div id="signInError" class="modal-error" hidden></div>
+      <div id="signInError" class="modal-error" role="alert" hidden></div>
     </div>
   </div>
 
-  <script src="vendor_core.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="vendor_core.js?v=27"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

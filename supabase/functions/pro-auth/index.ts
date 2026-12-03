@@ -3,7 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@^14.0.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://sz3lp.github.io",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
@@ -100,19 +100,18 @@ function isSafeWebhookUrl(raw: string): boolean {
     const u = new URL(raw);
     if (u.protocol !== "https:") return false;
     const host = u.hostname.toLowerCase();
+    const path = u.pathname.toLowerCase();
+    if (host === "hooks.slack.com" && path.startsWith("/services/")) return true;
+    if ((host === "discord.com" || host === "discordapp.com") && path.startsWith("/api/webhooks/")) return true;
     if (
-      host === "localhost" ||
-      host.startsWith("127.") ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      host === "::1" ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal")
+      host.endsWith(".logic.azure.com") ||
+      host.endsWith(".powerplatform.com") ||
+      host.endsWith(".webhook.office.com") ||
+      (host.endsWith(".office.com") && path.includes("/webhook"))
     ) {
-      return false;
+      return true;
     }
-    return true;
+    return false;
   } catch {
     return false;
   }
@@ -184,6 +183,7 @@ async function sendWelcomePing(hookUrl: string, companyName: string): Promise<st
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      redirect: "error",
     });
     return hookResp.ok ? "delivered" : `HTTP ${hookResp.status}`;
   } catch (e: any) {
@@ -329,7 +329,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const token = bearerToken || (url.searchParams.get("token") || "").trim();
+    const token = bearerToken;
     if (!token) {
       return jsonResp({ active: false, error: "Authentication token required." }, 401);
     }
@@ -531,6 +531,17 @@ Deno.serve(async (req: Request) => {
             .select("*")
             .single();
           account = inserted;
+        } else if (existing.password_hash) {
+          await supabase
+            .from("msp_accounts")
+            .update({
+              stripe_customer_id: customerId || existing.stripe_customer_id,
+              stripe_subscription_id: subscriptionId || existing.stripe_subscription_id,
+              subscription_status: "active",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", existing.id);
+          return jsonResp({ active: true, needs_login: true, email: custEmail });
         } else {
           const { data: updated } = await supabase
             .from("msp_accounts")

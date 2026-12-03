@@ -45,9 +45,37 @@
   const quickAddForm = document.getElementById("quickAddForm");
   let activeView = "audit";
 
-  function setActiveView(view) {
+  const auditErrorAlert = document.getElementById("auditErrorAlert");
+  const savedFleetEmpty = document.getElementById("savedFleetEmpty");
+  const footerMatrixLink = document.getElementById("footerMatrixLink");
+  let lastFocusedEl = null;
+
+  function showAuditError(msg) {
+    if (!auditErrorAlert) return;
+    auditErrorAlert.textContent = msg;
+    auditErrorAlert.hidden = false;
+  }
+
+  function clearAuditError() {
+    if (!auditErrorAlert) return;
+    auditErrorAlert.textContent = "";
+    auditErrorAlert.hidden = true;
+  }
+
+  function setActiveView(view, updateHash = true) {
     activeView = view;
-    navTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.view === view));
+    navTabs.forEach((t) => {
+      const active = t.dataset.view === view;
+      t.classList.toggle("is-active", active);
+      if (active) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    });
+
+    if (updateHash && window.location.hash !== `#${view}`) {
+      try {
+        history.replaceState(null, "", `#${view}`);
+      } catch (_) {}
+    }
 
     if (view === "watchlist" && currentProUser) {
       renderSavedFleetTable(currentProUser.saved_assets || []);
@@ -78,12 +106,43 @@
     tab.addEventListener("click", () => setActiveView(tab.dataset.view));
   });
 
-  modeTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const mode = tab.dataset.mode;
-      modeTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === mode));
-      if (dropArea) dropArea.hidden = mode !== "config";
-      if (quickAddForm) quickAddForm.hidden = mode !== "single";
+  if (footerMatrixLink) {
+    footerMatrixLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      setActiveView("audit");
+      if (featureMatrix) {
+        featureMatrix.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+
+  window.addEventListener("hashchange", () => {
+    const h = window.location.hash.replace("#", "");
+    if (h === "audit" || h === "faq" || (h === "watchlist" && currentProUser)) {
+      setActiveView(h, false);
+    }
+  });
+
+  function switchInputMode(mode) {
+    modeTabs.forEach((t) => {
+      const active = t.dataset.mode === mode;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    if (dropArea) dropArea.hidden = mode !== "config";
+    if (quickAddForm) quickAddForm.hidden = mode !== "single";
+    clearAuditError();
+  }
+
+  modeTabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => switchInputMode(tab.dataset.mode));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const nextIdx = (idx + (e.key === "ArrowRight" ? 1 : -1) + modeTabs.length) % modeTabs.length;
+        modeTabs[nextIdx].focus();
+        switchInputMode(modeTabs[nextIdx].dataset.mode);
+      }
     });
   });
   const navUser = document.getElementById("navUser");
@@ -125,7 +184,6 @@
   const matrixProFooter = document.getElementById("matrixProFooter");
   const footerProductCol = document.getElementById("footerProductCol");
   const footerProLink = document.getElementById("footerProLink");
-  const footerMatrixLink = document.getElementById("footerMatrixLink");
   const faqProSales = document.getElementById("faqProSales");
 
   const signInModal = document.getElementById("signInModal");
@@ -172,7 +230,7 @@
     const clean = decodeHtmlEntities(text).replace(/\s+/g, " ").trim();
     if (clean.length <= maxLen) return clean;
     const cut = clean.slice(0, maxLen).replace(/\s+\S*$/, "");
-    return cut + "...";
+    return cut + "…";
   }
 
   async function loadBundle() {
@@ -181,15 +239,17 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       bundle = await resp.json();
       const c = bundle.counts || {};
-      const dateStr = (bundle.generated_at || "").slice(0, 10) || "2026-11-30";
-      const total = c.total_advisories || 479;
-      const kev = c.kev_advisories || 46;
+      const dateStr = (bundle.generated_at || "").slice(0, 10) || "unknown";
+      const total = c.total_advisories ?? (bundle.advisories ? bundle.advisories.length : 0);
+      const kev = c.kev_advisories ?? 0;
       const label = `${total} advisories / ${kev} KEV (${dateStr})`;
       if (feedMetaEl) feedMetaEl.textContent = label;
       if (feedMetaUserEl) feedMetaUserEl.textContent = label;
       if (fleetAssets.length) render();
     } catch (err) {
       console.warn("Could not refresh advisory catalog live:", err);
+      if (feedMetaEl) feedMetaEl.textContent = "Advisory catalog unavailable";
+      if (feedMetaUserEl) feedMetaUserEl.textContent = "Advisory catalog unavailable";
     }
   }
 
@@ -215,7 +275,7 @@
     } else if (d.ssl_vpn_enabled === false && d.wan_admin_exposed === false) {
       parts.push("SSL-VPN and WAN admin appear disabled in the config.");
     } else {
-      parts.push("Config not attached—verify manually whether SSL-VPN or WAN admin is open.");
+      parts.push("Config not attached. Verify manually whether SSL-VPN or WAN admin is open.");
     }
     return parts.join(" ");
   }
@@ -289,12 +349,13 @@
       const expStr = exposedDevs > 0 ? ` (${exposedDevs} with exposed services)` : "";
       resultsSummary.textContent = `${needUpdate} of ${s.total_devices} ${s.total_devices === 1 ? "device needs" : "devices need"} updates${expStr}`;
     }
+    updateClearButtonState();
 
     const companyName = (currentProUser && currentProUser.account && currentProUser.account.company_name) || "";
     const printTitle = document.getElementById("printTitle");
     if (printTitle) {
       printTitle.textContent = companyName
-        ? `${companyName} — Firewall Firmware & CISA KEV Compliance Report`
+        ? `${companyName}: Firewall Firmware & CISA KEV Compliance Report`
         : "Firewall Firmware & CISA KEV Compliance Report";
     }
     const printMeta = document.getElementById("printMeta");
@@ -393,23 +454,25 @@
 
       const parsed = Core.parseConfigText(text, "Uploaded Config");
       if (parsed && parsed.version) {
+        clearAuditError();
         fleetAssets.unshift(parsed);
         render();
         return;
       }
-      alert("Could not find a firmware version line in that config.");
+      showAuditError("No firmware version found. The pasted config is missing a FortiOS #config-version header or Cisco show version line. Paste the full config header or switch to Single Firmware.");
       return;
     }
 
     const csvAssets = Core.parseFleetCsv(text);
     if (csvAssets.length) {
+      clearAuditError();
       sanitizedDrawer.hidden = true;
       fleetAssets = fleetAssets.concat(csvAssets);
       render();
       return;
     }
 
-    alert("Could not parse as a FortiGate/Cisco config or CSV with a version column.");
+    showAuditError("Could not read this file or text. It does not match a FortiGate/Cisco config or a CSV with a version column. Check your CSV headers or use Single Firmware.");
   }
 
   // Quick 1-line check listener
@@ -438,9 +501,19 @@
     });
   }
 
+  function updateClearButtonState() {
+    if (!clearBtn) return;
+    const hasInput = Boolean(bulkInput && bulkInput.value.trim());
+    const hasFleet = fleetAssets.length > 0;
+    const canClear = hasInput || hasFleet;
+    clearBtn.disabled = !canClear;
+    clearBtn.title = canClear ? "Clear pasted text and scan results" : "Nothing to clear";
+  }
+
   if (bulkInput) {
     bulkInput.addEventListener("input", () => {
       if (checkBulkBtn) checkBulkBtn.hidden = !bulkInput.value.trim();
+      updateClearButtonState();
     });
   }
 
@@ -456,12 +529,12 @@
   function validateFile(file) {
     if (!file) return false;
     if (file.size > MAX_FILE_SIZE) {
-      alert(`File too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed size is 5 MB.`);
+      showAuditError(`File too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed size is 5 MB.`);
       return false;
     }
     const name = (file.name || "").toLowerCase();
     if (!ALLOWED_EXTS.some((ext) => name.endsWith(ext))) {
-      alert("Unsupported file format. Please upload a .conf, .csv, .cfg, or .txt firewall backup.");
+      showAuditError("Unsupported file type. Upload a .conf, .cfg, .txt, .csv, or .log file.");
       return false;
     }
     return true;
@@ -471,12 +544,17 @@
   if (fileInput) {
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
-      if (!validateFile(file)) return;
+      if (!validateFile(file)) {
+        fileInput.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         bulkInput.value = String(reader.result || "");
         if (checkBulkBtn) checkBulkBtn.hidden = false;
+        updateClearButtonState();
         processBulkText(bulkInput.value);
+        fileInput.value = "";
       };
       reader.readAsText(file);
     });
@@ -525,7 +603,9 @@
       if (bulkInput) bulkInput.value = "";
       if (checkBulkBtn) checkBulkBtn.hidden = true;
       if (sanitizedDrawer) sanitizedDrawer.hidden = true;
+      clearAuditError();
       render();
+      updateClearButtonState();
     });
   }
 
@@ -636,6 +716,7 @@
 
   function openModal(initialStep = "email") {
     if (!signInModal) return;
+    lastFocusedEl = document.activeElement;
     showAuthStep(initialStep);
     signInModal.hidden = false;
     signInModal.style.display = "flex";
@@ -646,6 +727,10 @@
     if (!signInModal) return;
     signInModal.hidden = true;
     signInModal.style.display = "none";
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   function showAuthError(msg, isHtml = false) {
@@ -703,6 +788,7 @@
       }
     }
     if (!savedFleetTableWrap || !savedFleetBody) return;
+    if (savedFleetEmpty) savedFleetEmpty.hidden = assets.length > 0;
     if (assets.length === 0) {
       savedFleetTableWrap.hidden = true;
       savedFleetBody.innerHTML = "";
@@ -1054,7 +1140,7 @@
     },
     teams: {
       label: "Microsoft Teams",
-      cta: "Microsoft Teams",
+      cta: "Connect Teams",
       placeholder: "https://prod-xx.westus.logic.azure.com/...",
     },
   };
@@ -1098,7 +1184,9 @@
     activeChannel = CHANNEL_GUIDES[channelKey] ? channelKey : "slack";
     const g = CHANNEL_GUIDES[activeChannel];
     channelTabs.forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.channel === activeChannel);
+      const isActive = btn.dataset.channel === activeChannel;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
     if (proWebhookInput) proWebhookInput.placeholder = g.placeholder;
 
@@ -1230,7 +1318,7 @@
     }
 
     if (saveWebhookBtn) saveWebhookBtn.disabled = false;
-    if (testWebhookBtn) testWebhookBtn.disabled = false;
+    updateTestWebhookGate();
   }
 
   if (saveCompanyBtn) {
@@ -1407,13 +1495,19 @@
     if (!dangerModal) return;
     dangerModal.hidden = true;
     dangerModal.style.display = "none";
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   if (openDangerModalBtn && dangerModal) {
     openDangerModalBtn.addEventListener("click", () => {
+      lastFocusedEl = document.activeElement;
       closeAccountMenu();
       dangerModal.hidden = false;
       dangerModal.style.display = "flex";
+      if (cancelDangerBtn) cancelDangerBtn.focus();
     });
   }
   if (closeDangerBtn) closeDangerBtn.addEventListener("click", closeDangerModal);
@@ -1429,7 +1523,7 @@
     deleteDataBtn.addEventListener("click", async () => {
       if (!currentProUser || !currentProUser.token) return;
       deleteDataBtn.disabled = true;
-      deleteDataBtn.textContent = "Erasing...";
+      deleteDataBtn.textContent = "Erasing…";
       try {
         const resp = await fetch(PRO_AUTH_URL, {
           method: "POST",
@@ -1528,17 +1622,31 @@
 
   function openLegal(title, html) {
     if (!legalModal) return;
+    lastFocusedEl = document.activeElement;
     legalModalTitle.textContent = title;
     legalModalBody.innerHTML = html;
     legalModal.hidden = false;
     legalModal.style.display = "flex";
+    if (closeLegalBtn) closeLegalBtn.focus();
   }
 
   function closeLegal() {
     if (!legalModal) return;
     legalModal.hidden = true;
     legalModal.style.display = "none";
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (signInModal && !signInModal.hidden) closeModal();
+    else if (dangerModal && !dangerModal.hidden) closeDangerModal();
+    else if (legalModal && !legalModal.hidden) closeLegal();
+    else if (accountMenu && !accountMenu.hidden) closeAccountMenu();
+  });
 
   if (closeLegalBtn) closeLegalBtn.addEventListener("click", closeLegal);
   if (legalModal) {
@@ -1570,7 +1678,7 @@
       openLegal(
         "Privacy Policy & GDPR Compliance",
         `<h4>1. Local In-Browser Processing</h4>
-        <p>The free firewall audit executes 100% client-side in your browser. Firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed locally and never uploaded during free scans. Passwords and pre-shared keys are stripped before evaluation.</p>
+        <p>The free firewall audit executes client-side in your browser. Firewall <code>.conf</code> files, hostnames, IP addresses, and inventory CSVs are parsed locally and never uploaded during free scans. Passwords and pre-shared keys are stripped before evaluation.</p>
         <h4>2. Data Stored for Pro Subscribers</h4>
         <p>For paid Pro workspaces, we store your checkout email, PBKDF2 password hash, Stripe customer/subscription ID, MSP company name, alert webhook URL, and the device versions you explicitly save to daily monitoring.</p>
         <h4>3. Cookies &amp; Storage</h4>
@@ -1587,7 +1695,7 @@
       openLegal(
         "Terms of Sale & Refund Policy",
         `<h4>1. Subscription Pricing</h4>
-        <p>PatchProof Pro is billed at $49 USD per month recurring, covering unlimited client firewalls, daily 06:30 UTC PSIRT/KEV scans, Slack/Teams/Discord webhook alerts, and white-labeled PDF/CSV reports.</p>
+        <p>PatchProof Pro is billed at $49 USD per month recurring, covering unlimited client firewalls, daily 06:30 UTC PSIRT/KEV scans, Slack/Teams/Discord webhook alerts, and white-labeled PDF compliance reports + CSV exports.</p>
         <h4>2. Cancellation</h4>
         <p>Cancel anytime via the Stripe Customer Portal ("Manage Billing" in your Pro Workspace). Access continues until the end of your current paid billing period.</p>
         <h4>3. 14-Day Refund Policy</h4>

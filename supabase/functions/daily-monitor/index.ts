@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://sz3lp.github.io",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
@@ -24,19 +24,18 @@ function isSafeWebhookUrl(raw: string): boolean {
     const u = new URL(raw);
     if (u.protocol !== "https:") return false;
     const host = u.hostname.toLowerCase();
+    const path = u.pathname.toLowerCase();
+    if (host === "hooks.slack.com" && path.startsWith("/services/")) return true;
+    if ((host === "discord.com" || host === "discordapp.com") && path.startsWith("/api/webhooks/")) return true;
     if (
-      host === "localhost" ||
-      host.startsWith("127.") ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      host === "::1" ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal")
+      host.endsWith(".logic.azure.com") ||
+      host.endsWith(".powerplatform.com") ||
+      host.endsWith(".webhook.office.com") ||
+      (host.endsWith(".office.com") && path.includes("/webhook"))
     ) {
-      return false;
+      return true;
     }
-    return true;
+    return false;
   } catch {
     return false;
   }
@@ -476,6 +475,7 @@ Deno.serve(async (req: Request) => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
+          redirect: "error",
         });
         lastWebhookStatus = hookResp.ok ? "delivered" : `HTTP ${hookResp.status}`;
         if (hookResp.ok) totalAlertsSent += evalOut.newAlerts.length;
