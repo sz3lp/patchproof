@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <!-- Crisp Top Navbar -->
@@ -39,20 +39,22 @@
           </svg>
         </div>
         <span class="brand-text">Patch<span class="brand-accent">Proof</span></span>
+        <nav class="nav-tabs" aria-label="Workspace views">
+          <button type="button" class="nav-tab is-active" data-view="audit">Audit</button>
+          <button type="button" class="nav-tab" id="navWatchlistTab" data-view="watchlist" hidden>Watchlist</button>
+          <button type="button" class="nav-tab" data-view="faq">FAQ</button>
+        </nav>
       </div>
       <div class="nav-right" id="navGuest">
-        <span class="catalog-badge" id="feedMeta">479 advisories / 46 KEV (2026-11-30)</span>
+        <span class="catalog-meta" id="feedMeta">479 advisories / 46 KEV (2026-12-02)</span>
         <button id="openSignInBtn" class="link-action nav-signin-btn" type="button">Sign in</button>
         <a href="https://buy.stripe.com/fZueVcfSM5ak12zcw39bO00" target="_blank" rel="noopener" class="nav-pro-btn" id="navBuyBtn">
           Start Pro ($49/mo)
         </a>
       </div>
       <div class="nav-right" id="navUser" hidden style="display: none;">
-        <span class="catalog-badge" id="feedMetaUser">479 advisories / 46 KEV (2026-11-30)</span>
-        <div class="pro-user-pill">
-          <strong>Pro</strong>
-          <span id="userEmailTag" class="user-email-tag"></span>
-        </div>
+        <span class="catalog-meta" id="feedMetaUser">479 advisories / 46 KEV (2026-12-02)</span>
+        <span class="pro-user-tag">Pro <span id="userEmailTag" class="user-email-tag"></span></span>
         <button id="signOutBtn" class="link-action nav-signout-btn" type="button">Sign out</button>
       </div>
     </div>
@@ -66,7 +68,7 @@
       </div>
     </div>
 
-    <!-- Pro Control Panel (Visible when logged in) -->
+    <!-- Pro Control Panel (Watchlist View) -->
     <section id="proDashboard" class="card pro-dashboard no-print" hidden style="display: none;">
       <div class="pro-dash-header">
         <div>
@@ -74,15 +76,15 @@
           <p class="pro-dash-sub">Daily PSIRT &amp; CISA KEV evaluation runs at 06:30 UTC after official catalog sync. Alerts trigger only when newly published CVEs affect your devices.</p>
         </div>
         <div class="pro-dash-actions-top">
-          <span class="pill pill-mitigated">Subscription Active</span>
           <button id="manageBillingBtn" class="btn btn-secondary btn-sm" type="button">Manage Billing</button>
+          <button id="deleteDataBtn" class="link-action danger-link" type="button">Erase data</button>
         </div>
       </div>
 
       <div class="pro-dash-grid">
         <div class="pro-dash-row">
           <div class="pro-field-group">
-            <label for="proCompanyInput"><strong>MSP / Company Name</strong> <span class="field-opt">(white-labels PDF &amp; alerts)</span></label>
+            <label for="proCompanyInput"><strong>Company Name</strong></label>
             <input id="proCompanyInput" type="text" placeholder="e.g. Northstar Managed IT" maxlength="120" />
           </div>
           <div class="pro-field-group pro-field-grow">
@@ -151,16 +153,11 @@
           </div>
           <span id="syncFleetStatus" class="fleet-status-hint"></span>
         </div>
-
-        <div class="pro-dash-footer">
-          <span class="text-muted" style="font-size: 12px;">Need to wipe your watchlist &amp; stored account settings under GDPR?</span>
-          <button id="deleteDataBtn" class="link-action danger-link" type="button">Erase account data</button>
-        </div>
       </div>
     </section>
 
-    <!-- Input Card -->
-    <section class="card input-card no-print">
+    <!-- Input Card (Audit View) -->
+    <section id="auditView" class="card input-card no-print">
       <div class="input-card-header">
         <h1>Audit firewall &amp; router configs for known CVEs.</h1>
         <p class="lead">
@@ -168,20 +165,12 @@
         </p>
       </div>
 
-      <!-- Quick 1-line check -->
-      <form id="quickAddForm" class="quick-row">
-        <select id="qaProduct" aria-label="Firewall platform">
-          <option value="fortinet:fortios">FortiOS (FortiGate)</option>
-          <option value="cisco:cisco_asa">Cisco ASA</option>
-          <option value="cisco:cisco_ftd">Cisco FTD (Firepower)</option>
-          <option value="cisco:cisco_ios_xe">Cisco IOS-XE</option>
-        </select>
-        <input id="qaVersion" type="text" placeholder="Firmware version (e.g. 7.2.4)" aria-label="Firmware version" required />
-        <input id="qaHost" type="text" placeholder="Client / Hostname (optional)" aria-label="Device label" />
-        <button class="btn btn-primary" type="submit">Check Firmware</button>
-      </form>
+      <div class="input-mode-tabs" role="tablist" aria-label="Input mode">
+        <button type="button" class="mode-tab is-active" data-mode="config">Config / CSV</button>
+        <button type="button" class="mode-tab" data-mode="single">Single Firmware</button>
+      </div>
 
-      <!-- Drag/Drop or Paste Area -->
+      <!-- Config / CSV Dropzone & Paste -->
       <div class="drop-zone" id="dropArea">
         <div class="drop-prompt" id="dropPrompt">
           <svg class="drop-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -218,18 +207,18 @@
         </div>
       </div>
 
-      <!-- Trust & Proof Badges -->
-      <div class="proof-strip">
-        <span class="proof-item">
-          <span><strong>Client-side parsing:</strong> secrets stripped in browser memory</span>
-        </span>
-        <span class="proof-item">
-          <span><strong>Official feeds:</strong> vendor CSAF, PSIRT &amp; CISA KEV</span>
-        </span>
-        <span class="proof-item">
-          <span><strong>Exportable triage:</strong> CSV &amp; printable PDF</span>
-        </span>
-      </div>
+      <!-- Quick 1-line check -->
+      <form id="quickAddForm" class="quick-row" hidden>
+        <select id="qaProduct" aria-label="Firewall platform">
+          <option value="fortinet:fortios">FortiOS (FortiGate)</option>
+          <option value="cisco:cisco_asa">Cisco ASA</option>
+          <option value="cisco:cisco_ftd">Cisco FTD (Firepower)</option>
+          <option value="cisco:cisco_ios_xe">Cisco IOS-XE</option>
+        </select>
+        <input id="qaVersion" type="text" placeholder="Version (e.g. 7.2.4)" aria-label="Firmware version" required />
+        <input id="qaHost" type="text" placeholder="Hostname (optional)" aria-label="Device label" />
+        <button class="btn btn-primary" type="submit">Check Firmware</button>
+      </form>
 
       <!-- Optional collapsible sanitized config proof -->
       <details id="sanitizedDrawer" class="sanitized-drawer" hidden>
@@ -380,8 +369,8 @@
       </div>
     </section>
 
-    <!-- Objection-Busting FAQ Section -->
-    <section class="card faq-card no-print">
+    <!-- Objection-Busting FAQ Section (FAQ View) -->
+    <section id="faqView" class="card faq-card no-print" hidden>
       <div class="faq-header">
         <h3>FAQ</h3>
       </div>
@@ -501,7 +490,7 @@
     </div>
   </div>
 
-  <script src="vendor_core.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="vendor_core.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

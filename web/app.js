@@ -37,6 +37,51 @@
   const subscribedBanner = document.getElementById("subscribedBanner");
 
   const navGuest = document.getElementById("navGuest");
+  const navWatchlistTab = document.getElementById("navWatchlistTab");
+  const auditView = document.getElementById("auditView");
+  const faqView = document.getElementById("faqView");
+  const modeTabs = Array.from(document.querySelectorAll(".mode-tab"));
+  const quickAddForm = document.getElementById("quickAddForm");
+  let activeView = "audit";
+
+  function setActiveView(view) {
+    activeView = view;
+    navTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.view === view));
+
+    if (auditView) auditView.hidden = view !== "audit";
+    if (faqView) faqView.hidden = view !== "faq";
+    if (proDashboard) {
+      const showDash = view === "watchlist" && Boolean(currentProUser);
+      proDashboard.hidden = !showDash;
+      proDashboard.style.display = showDash ? "block" : "none";
+    }
+    if (resultsSection) {
+      resultsSection.hidden = view !== "audit" || fleetAssets.length === 0;
+    }
+    if (proCard) {
+      const showProCard = view === "audit" && !currentProUser && fleetAssets.length > 0;
+      proCard.hidden = !showProCard;
+      proCard.style.display = showProCard ? "flex" : "none";
+    }
+    if (featureMatrix) {
+      const showMatrix = view === "audit" && !currentProUser;
+      featureMatrix.hidden = !showMatrix;
+      featureMatrix.style.display = showMatrix ? "block" : "none";
+    }
+  }
+
+  navTabs.forEach((tab) => {
+    tab.addEventListener("click", () => setActiveView(tab.dataset.view));
+  });
+
+  modeTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const mode = tab.dataset.mode;
+      modeTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === mode));
+      if (dropArea) dropArea.hidden = mode !== "config";
+      if (quickAddForm) quickAddForm.hidden = mode !== "single";
+    });
+  });
   const navUser = document.getElementById("navUser");
   const userEmailTag = document.getElementById("userEmailTag");
   const proDashboard = document.getElementById("proDashboard");
@@ -623,10 +668,8 @@
     if (userEmailTag && data.account) {
       userEmailTag.textContent = data.account.email;
     }
-    if (proDashboard) {
-      proDashboard.hidden = false;
-      proDashboard.style.display = "block";
-    }
+    if (navWatchlistTab) navWatchlistTab.hidden = false;
+    setActiveView(activeView === "faq" ? "faq" : activeView);
     if (proCard) {
       proCard.hidden = true;
       proCard.style.display = "none";
@@ -702,10 +745,8 @@
       navUser.hidden = true;
       navUser.style.display = "none";
     }
-    if (proDashboard) {
-      proDashboard.hidden = true;
-      proDashboard.style.display = "none";
-    }
+    if (navWatchlistTab) navWatchlistTab.hidden = true;
+    setActiveView("audit");
     if (featureMatrix) {
       featureMatrix.hidden = false;
       featureMatrix.style.display = "block";
@@ -1333,6 +1374,7 @@
         const chSuffix = oauthChannel ? ` (${oauthChannel})` : "";
         webhookStatusText.textContent = `${name} connected${chSuffix}. Test payload delivered.`;
         webhookStatusText.style.color = "var(--green)";
+        if (currentProUser) setActiveView("watchlist");
       } else if (oauthError && webhookStatusText) {
         webhookStatusText.textContent = `Automatic connection cancelled or failed: ${oauthError}`;
         webhookStatusText.style.color = "var(--red)";
