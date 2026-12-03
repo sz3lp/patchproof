@@ -37,6 +37,7 @@
   const subscribedBanner = document.getElementById("subscribedBanner");
 
   const navGuest = document.getElementById("navGuest");
+  const navTabs = Array.from(document.querySelectorAll(".nav-tab"));
   const navWatchlistTab = document.getElementById("navWatchlistTab");
   const auditView = document.getElementById("auditView");
   const faqView = document.getElementById("faqView");
