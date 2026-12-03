@@ -41,7 +41,7 @@
   const auditView = document.getElementById("auditView");
   const faqView = document.getElementById("faqView");
   const modeTabs = Array.from(document.querySelectorAll(".mode-tab"));
-  // Quick 1-line check listener
+  const quickAddForm = document.getElementById("quickAddForm");
   let activeView = "audit";
 
   function setActiveView(view) {
